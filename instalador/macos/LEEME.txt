@@ -1,0 +1,103 @@
+VALORACIÓN DE CURSOS 2.0.2 · macOS
+==================================
+Valoración de la formación (cursos) en la fase de concurso de los procesos selectivos.
+Creado por Fernando Jesús Hernández Ruiz, Técnico de Administración General, Ayuntamiento de Benalmádena.
+
+
+INSTALACIÓN (sin Terminal)
+1. Descomprime el ZIP (por ejemplo, en Documentos).
+2. Abre "Instalar Valoración Cursos.applescript" con doble clic. Se abre en el Editor de Scripts.
+3. Pulsa el botón ▶ (Ejecutar) de la barra superior de esa ventana y, en el aviso, pulsa "Instalar".
+4. Se abre una ventana con barra de progreso (ya puedes cerrar el Editor de Scripts). La primera
+   instalación tarda unos minutos (descarga unos 300 MB); las siguientes, bastante menos.
+5. Al terminar, recibes un aviso, la app se abre sola y queda en Aplicaciones, Launchpad y Spotlight.
+
+Si el doble clic abre el archivo en otro programa: clic derecho > Abrir con > Editor de Scripts.
+
+Por qué no es una app que se abre con doble clic: macOS en Mac con chip Apple muestra "está dañado
+y no se puede abrir" (sin opción de abrirla igualmente) con cualquier app descargada de Internet
+que no esté notarizada por Apple, aunque la app esté perfecta. Un script del Editor de Scripts no
+es una app y no pasa por ese bloqueo. La aplicación final se compila y se firma en tu propio Mac,
+así que se abre con normalidad. La notarización (ver más abajo) eliminaría este paso.
+
+Qué hace el instalador: descarga uv y Python 3.15.2 dentro de esta carpeta (no usa ni modifica
+el Python del Mac ni Homebrew), instala las librerías con versiones exactas y comprobadas
+(huella SHA-256), compila la app, ejecuta una autoprueba (OCR de Apple, PDF, Excel y ventana),
+la firma en este Mac, sustituye la versión anterior en Aplicaciones conservando tus ajustes y
+datos, y crea "Valoración Cursos 2.0.2.dmg" en esta carpeta para reinstalar o pasarla a otro Mac
+con chip Apple.
+
+Si algo falla, verás un mensaje y la versión que tuvieras instalada seguirá funcionando.
+Registros (en el Finder: menú Ir > Ir a la carpeta…, y pega ~/Library/Logs/ValoracionCursos):
+  · instalacion-AAAAMMDD-HHMMSS.log: el detalle de cada instalación.
+
+Requisitos: Mac con chip Apple (M1 o posterior), macOS 14.4 o posterior, 3 GB libres y conexión
+a Internet en la primera instalación.
+
+
+NOVEDADES DE LA VERSIÓN 2.0.2
+· Corrige el aviso "está dañado y no se puede abrir" del instalador: ya no es una app descargada
+  (macOS las bloquea si no están notarizadas), sino un script que se ejecuta desde el Editor de
+  Scripts. El instalador quita además la marca de descarga de los archivos antes de compilar.
+  La app es la misma que la 2.0.
+
+NOVEDADES DE LA VERSIÓN 2.0
+· Python 3.15.2 y librerías actualizadas (Qt 6.12, Pillow 13, pypdfium2 5.15, PyInstaller 6.22).
+· Arranque más rápido: las librerías pesadas (Excel, PDF, imágenes, OCR) se cargan solo cuando se
+  usan (importaciones diferidas de Python 3.15) y la ventana se muestra antes de cualquier tarea
+  de preparación.
+· Instalador con ventana propia, sin Terminal, con cancelación, registro y .dmg.
+· Funcionalidad idéntica a la 1.6: las pruebas automáticas (carpeta "pruebas") comparan los
+  resultados de 22 certificados, los totales y cada celda de los Excel con los de la versión 1.6.
+
+
+TIEMPO DE ARRANQUE (hasta que la ventana está pintada; mediana de 3 series de 7 aperturas)
+Medido en el equipo de pruebas (Linux, mismas librerías). En un Mac los valores absolutos
+cambian, pero la mejora relativa es la misma porque se debe al código, no al equipo.
+
+                                     Antes (1.6, Python 3.12)   Después (2.0, Python 3.15.2)   Mejora
+  App compilada                              263 ms                      192 ms                 -27 %
+  Desde el código fuente                     255 ms                      157 ms                 -38 %
+  Módulos cargados al abrir                  374                         162                    -57 %
+  Excel (openpyxl) al abrir                  110 ms                      0 ms (se carga al exportar)
+
+
+COMPATIBILIDAD CON macOS 27 GOLDEN GATE
+La app usa Qt, no Tkinter, así que no le afecta el bloqueo de los menús de Tkinter en macOS 27.
+Aun así, la orden "Acerca de" del menú se aplaza al siguiente ciclo de eventos como precaución.
+La ventana del instalador es nativa de macOS (no usa Tkinter).
+Qt 6.12 da soporte oficial a macOS 14.4 y posteriores, pero su lista oficial llega hasta macOS 26.
+En macOS 27 funciona gracias a la compatibilidad hacia delante de Apple; si apareciera algún
+problema, se resolvería con una actualización de Qt.
+
+
+FIRMAR Y NOTARIZAR CON TU CERTIFICADO DE DESARROLLADOR (opcional, no está hecho)
+Sí es posible. Con el programa de desarrolladores de Apple (99 € al año) y un certificado
+"Developer ID Application" (no sirve el de tipo "Apple Development"), la app y el .dmg se abren
+en cualquier Mac sin avisos. Requiere Xcode o sus herramientas de línea de órdenes y, una sola
+vez, una contraseña específica de app creada en account.apple.com. Pasos, en Terminal y desde
+esta carpeta tras una instalación normal:
+
+  1. Guardar las credenciales (una vez):
+     xcrun notarytool store-credentials vc-notario --apple-id TU_CORREO --team-id TU_EQUIPO
+  2. Firmar la app con tiempo de ejecución reforzado:
+     codesign --force --deep --options runtime --timestamp \
+       --entitlements instalador/macos/permisos.entitlements \
+       --sign "Developer ID Application: TU NOMBRE (TU_EQUIPO)" ".compilacion/dist/Valoración Cursos.app"
+  3. Crear de nuevo el .dmg con esa app (o volver a abrir el instalador) y firmarlo:
+     codesign --sign "Developer ID Application: TU NOMBRE (TU_EQUIPO)" --timestamp "Valoración Cursos 2.0.2.dmg"
+  4. Enviar a Apple y esperar la respuesta (unos minutos):
+     xcrun notarytool submit "Valoración Cursos 2.0.2.dmg" --keychain-profile vc-notario --wait
+  5. Grapar el visto bueno al .dmg y comprobarlo:
+     xcrun stapler staple "Valoración Cursos 2.0.2.dmg"
+     spctl --assess --type open --context context:primary-signature -v "Valoración Cursos 2.0.2.dmg"
+
+Con el .dmg notarizado, cualquier Mac con chip Apple puede instalar la app arrastrándola a
+Aplicaciones, sin el Editor de Scripts y sin avisos.
+
+
+PRUEBAS AUTOMÁTICAS (para quien mantenga el código)
+.venv/bin/python pruebas/ejecutar_pruebas.py   (tras una instalación, desde esta carpeta)
+Comprueba la equivalencia con la versión 1.6 y el funcionamiento de la interfaz.
+bash pruebas/instalador_macos/simular.sh exito <python>   (simula el instalador completo; también
+fallo_autoprueba, cancelar e incompleto)

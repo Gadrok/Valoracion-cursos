@@ -1,0 +1,19 @@
+# Dependencias de Valoración de Cursos 2.0 (Python 3.15). Versiones con paquetes para
+# macOS Apple Silicon y Windows x64. Los instaladores usan los archivos .lock (versiones exactas
+# con huella SHA-256) generados a partir de este archivo.
+PySide6-Essentials>=6.11,<6.13
+pypdfium2>=5.15,<6
+pillow>=13.0,<14
+openpyxl>=3.1.5,<3.2
+pyinstaller>=6.22,<7
+# OCR sin conexión: Apple Vision en macOS
+ocrmac>=1.0.1,<2 ; sys_platform == "darwin"
+pyobjc-framework-Vision>=13.1,<14 ; sys_platform == "darwin"
+# OCR sin conexión: Windows.Media.Ocr en Windows 10/11
+winrt-runtime>=3.2,<5 ; sys_platform == "win32"
+winrt-Windows.Media.Ocr>=3.2 ; sys_platform == "win32"
+winrt-Windows.Globalization>=3.2 ; sys_platform == "win32"
+winrt-Windows.Graphics.Imaging>=3.2 ; sys_platform == "win32"
+winrt-Windows.Storage.Streams>=3.2 ; sys_platform == "win32"
+winrt-Windows.Foundation>=3.2 ; sys_platform == "win32"
+winrt-Windows.Foundation.Collections>=3.2 ; sys_platform == "win32"

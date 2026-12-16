@@ -1,0 +1,17 @@
+# Entornos y herramientas que descarga el instalador
+.venv/
+.herramientas/
+.compilacion/
+build/
+dist/
+entrega/
+*.dmg
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+
+# Sistema
+.DS_Store
+Thumbs.db

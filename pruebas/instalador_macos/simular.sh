@@ -1,0 +1,109 @@
+#!/bin/bash
+# Prueba del instalador de macOS en Linux: se ejecuta el instalar.sh REAL sustituyendo sólo las
+# herramientas exclusivas de macOS (osascript, codesign, hdiutil, ditto…) por simulaciones que
+# registran lo que reciben. La autoprueba de la app es real (Python 3.15 del entorno de pruebas).
+# Uso: simular.sh <escenario: exito|fallo_autoprueba|cancelar|incompleto> <python_315_con_dependencias>
+set -u
+ESC="$1"; PYREAL="$2"
+AQUI="$(cd "$(dirname "$0")" && pwd)"
+PROYECTO="$(cd "$AQUI/../.." && pwd)"
+RAIZ="$(mktemp -d /tmp/vc_sim_XXXX)"
+STUB="$RAIZ/stubs"; mkdir -p "$STUB" "$RAIZ/home/Applications"
+REG="$RAIZ/llamadas.log"; : > "$REG"
+export HOME="$RAIZ/home" TMPDIR="$RAIZ/tmp"; mkdir -p "$TMPDIR"
+
+# --- Proyecto + instalador tal como irán en el ZIP descomprimido ---
+BASE="$RAIZ/Descargas/Valoracion Cursos 2.0.2 (macOS)"
+mkdir -p "$BASE/instalador/macos"
+for f in app.py valoracion comun_spec.py ValoracionCursos.spec requirements.txt requirements-macos.lock pyproject.toml .python-version icono.icns icono.png; do
+    cp -R "$PROYECTO/$f" "$BASE/"
+done
+cp "$PROYECTO/instalador/macos/instalar.sh" "$PROYECTO/instalador/macos/progreso.js" "$BASE/instalador/macos/"
+cp "$PROYECTO/instalador/macos/Instalar Valoración Cursos.applescript" "$BASE/"
+[ "$ESC" = "incompleto" ] && rm -f "$BASE/app.py"
+# Versión anterior instalada (debe sustituirse sólo si todo va bien)
+mkdir -p "$HOME/Applications/Valoración Cursos.app/Contents"; echo "1.6" > "$HOME/Applications/Valoración Cursos.app/VERSION_ANTERIOR"
+
+# --- Simulaciones de herramientas de macOS ---
+mk() { printf '#!/bin/bash\n%s\n' "$2" > "$STUB/$1"; chmod +x "$STUB/$1"; }
+mk uname 'if [ "${1:-}" = "-m" ]; then echo arm64; else /bin/uname "$@"; fi'
+mk sw_vers 'if [ "${1:-}" = "-productVersion" ]; then echo 27.1; else printf "ProductName:\tmacOS\nProductVersion:\t27.1\n"; fi'
+mk codesign "echo \"codesign \$*\" >> '$REG'"
+mk xattr "echo \"xattr \$*\" >> '$REG'"
+mk mdimport "echo \"mdimport \$*\" >> '$REG'"
+mk open "echo \"open \$*\" >> '$REG'"
+mk ditto 'mkdir -p "$(dirname "$2")"; cp -R "$1" "$2"'
+mk rsync 'args=(); salta=0; for a in "$@"; do if [ $salta = 1 ]; then salta=0; continue; fi; case "$a" in --exclude) salta=1;; -*) ;; *) args+=("$a");; esac; done; mkdir -p "${args[1]}"; cp -a "${args[0]}". "${args[1]}"'
+mk hdiutil "echo \"hdiutil \$*\" >> '$REG'; for a in \"\$@\"; do last=\"\$a\"; done; echo DMG > \"\$last\""
+# curl: comprobación de red, descarga de uv (paquete simulado) y su huella
+cat > "$STUB/curl" <<EOF
+#!/bin/bash
+echo "curl \$*" >> '$REG'
+out=""; prev=""; for a in "\$@"; do [ "\$prev" = "-o" ] && out="\$a"; prev="\$a"; done
+case "\$out" in
+  *uv.tar.gz) d=\$(mktemp -d); mkdir -p "\$d/uv-aarch64-apple-darwin"; cp '$STUB/uv_simulado' "\$d/uv-aarch64-apple-darwin/uv"; tar -czf "\$out" -C "\$d" uv-aarch64-apple-darwin ;;
+  *uv.sha256) sha256sum "\$(dirname "\$out")/uv.tar.gz" | awk '{print \$1"  uv-aarch64-apple-darwin.tar.gz"}' > "\$out" ;;
+esac
+exit 0
+EOF
+chmod +x "$STUB/curl"
+# uv simulado: crea el entorno con un python que delega en el Python 3.15 real de pruebas
+cat > "$STUB/uv_simulado" <<EOF
+#!/bin/bash
+echo "uv \$*" >> '$REG'
+case "\$1" in
+  --version) echo "uv 0.13.10";;
+  python) sleep 2;;
+  venv) d="\${@: -1}"; mkdir -p "\$d/bin"; cat > "\$d/bin/python" <<'PY'
+#!/bin/bash
+if [ "\$1" = "-m" ] && [ "\$2" = "PyInstaller" ]; then
+  dist=""; prev=""; for a in "\$@"; do [ "\$prev" = "--distpath" ] && dist="\$a"; prev="\$a"; done
+  m="\$dist/Valoración Cursos.app/Contents/MacOS"; mkdir -p "\$m"
+  printf '#!/bin/bash\n[ "\$SIM_FALLO" = autoprueba ] && { echo "SELFTEST FALLO: simulado"; exit 1; }\ncd "%s" && exec "%s" app.py "\$@"\n' "\$PWD" "PYREAL" > "\$m/Valoracion Cursos"
+  sed -i "s|PYREAL|\$SIM_PYREAL|" "\$m/Valoracion Cursos"; chmod +x "\$m/Valoracion Cursos"; sleep 2; exit 0
+fi
+exec "\$SIM_PYREAL" "\$@"
+PY
+  chmod +x "\$d/bin/python";;
+  pip) sleep 3; [ "\$SIM_FALLO" = pip ] && exit 1; exit 0;;
+esac
+EOF
+chmod +x "$STUB/uv_simulado"
+# osascript: ventana de progreso simulada (lee el archivo de estado) y diálogos/avisos registrados
+cat > "$STUB/osascript" <<EOF
+#!/bin/bash
+if [ "\$1" = "-l" ]; then
+  est="\$4"; vistos=""
+  while true; do
+    l="\$(cat "\$est" 2>/dev/null)"
+    if [ -n "\$l" ] && [ "\$l" != "\$vistos" ]; then echo "VENTANA \$l" >> '$REG'; vistos="\$l"; fi
+    if [ -n "\${SIM_CANCELAR_EN:-}" ] && [[ "\$l" == *"\$SIM_CANCELAR_EN"* ]]; then echo 1 > "\$est.cancelar"; fi
+    case "\$l" in FIN*|ERROR*|SALIR*) break;; esac
+    sleep 0.2
+  done; exit 0
+fi
+if [ "\$1" = "-" ]; then shift; echo "APPLESCRIPT \$* :: \$(cat | tr '\n' ' ' | cut -c1-120)" >> '$REG'; exit 0; fi
+echo "osascript \$*" >> '$REG'
+EOF
+chmod +x "$STUB/osascript"
+
+export VC_INSTALADOR_PRUEBA="$STUB" SIM_PYREAL="$PYREAL" SIM_FALLO="" SIM_CANCELAR_EN="" QT_QPA_PLATFORM=offscreen
+case "$ESC" in
+  fallo_autoprueba) SIM_FALLO=autoprueba;;
+  cancelar) SIM_CANCELAR_EN="Instalando las librerías";;
+esac
+export SIM_FALLO SIM_CANCELAR_EN
+# El script del Editor de Scripts hace: nohup /bin/bash instalador/macos/instalar.sh & (se reproduce aquí en primer plano)
+/bin/bash "$BASE/instalador/macos/instalar.sh"; CODIGO=$?
+
+echo "ESCENARIO=$ESC"
+echo "CODIGO=$CODIGO"
+echo "RAIZ=$RAIZ"
+APP_FINAL="$HOME/Applications/Valoración Cursos.app"
+echo "APP_ANTERIOR_INTACTA=$([ -f "$APP_FINAL/VERSION_ANTERIOR" ] && echo si || echo no)"
+echo "APP_NUEVA_INSTALADA=$([ -x "$APP_FINAL/Contents/MacOS/Valoracion Cursos" ] && echo si || echo no)"
+echo "RESTOS_TEMPORALES=$(ls -A "$HOME/Applications" | grep -c '^\.')"
+echo "DMG=$(find "$RAIZ" -name '*.dmg' | head -1)"
+echo "REGISTRO=$(ls "$HOME/Library/Logs/ValoracionCursos/" 2>/dev/null | head -1)"
+echo "--- ventana:"; grep '^VENTANA' "$REG" | cut -c1-110
+echo "--- avisos y diálogos:"; grep -E '^APPLESCRIPT|^open|^osascript -e' "$REG" | cut -c1-160

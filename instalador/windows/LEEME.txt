@@ -1,0 +1,62 @@
+VALORACIÓN DE CURSOS 2.0.2 · Windows
+====================================
+Valoración de la formación (cursos) en la fase de concurso de los procesos selectivos.
+Creado por Fernando Jesús Hernández Ruiz, Técnico de Administración General, Ayuntamiento de Benalmádena.
+
+
+INSTALACIÓN (sin consola ni administrador)
+1. Antes de descomprimir: clic derecho en el ZIP > Propiedades > marca "Desbloquear" > Aceptar.
+   (Evita avisos de seguridad de Windows con los archivos descargados.)
+2. Descomprime el ZIP completo (no lo abras directamente desde el ZIP).
+3. Doble clic en "Instalar Valoracion Cursos.cmd". Si aparece "Windows protegió tu PC",
+   pulsa "Más información" > "Ejecutar de todas formas".
+4. Se abre una ventana con barra de progreso. La primera instalación tarda unos minutos
+   (descarga unos 300 MB). Al terminar, aparece un aviso y la app se abre sola.
+
+Qué hace el instalador: descarga uv y Python 3.15.2 dentro de esta carpeta (no usa ni modifica
+ningún Python del equipo), instala las librerías con versiones exactas y comprobadas
+(huella SHA-256), compila la app, ejecuta una autoprueba (OCR de Windows, PDF, Excel y ventana),
+la instala en %LOCALAPPDATA%\Programs\Valoracion Cursos sustituyendo la versión anterior y
+conservando tus ajustes y datos, crea el acceso en el menú Inicio, asocia los proyectos
+.vcursos, la añade a "Aplicaciones instaladas" (desde donde se puede desinstalar) y crea en esta
+carpeta "Valoracion Cursos 2.0.2 (Windows, portable).zip" para reinstalarla o pasarla a otro equipo.
+
+Si algo falla, verás un mensaje y la versión que tuvieras instalada seguirá funcionando.
+Registro detallado: %LOCALAPPDATA%\ValoracionCursos\Logs\
+
+Requisitos: Windows 10 (1809) u 11 de 64 bits, 3 GB libres y conexión a Internet en la primera
+instalación. Para leer certificados escaneados se usa el OCR integrado de Windows, que necesita
+el idioma Español instalado (Configuración > Hora e idioma > Idioma); en un Windows en español ya
+lo está. Nota: Qt 6.12 es la última versión de Qt compatible con Windows 10.
+
+
+NOVEDADES DE LAS VERSIONES 2.0.1 Y 2.0.2
+· Sin cambios en Windows respecto a la 2.0 (las correcciones afectan solo al instalador de
+  macOS); se sube el número para que ambas versiones vayan a la par.
+
+NOVEDADES DE LA VERSIÓN 2.0
+· Primera versión para Windows (la 1.x era solo para macOS). Misma funcionalidad; el OCR usa el
+  motor integrado de Windows en lugar del de Apple. Los certificados HEIC del iPhone no se leen en
+  Windows (los PDF, JPG y PNG sí).
+· Python 3.15.2 y librerías actualizadas (Qt 6.12, Pillow 13, pypdfium2 5.15, PyInstaller 6.22).
+· Arranque más rápido: las librerías pesadas (Excel, PDF, imágenes, OCR) se cargan solo cuando se
+  usan (importaciones diferidas de Python 3.15) y la ventana se muestra antes de cualquier tarea
+  de preparación.
+· Instalador con ventana propia, cancelación, registro y desinstalador.
+· Resultados idénticos a la versión 1.6: las pruebas automáticas (carpeta "pruebas") comparan 22
+  certificados, los totales y cada celda de los Excel con los de la versión 1.6.
+
+
+TIEMPO DE ARRANQUE (hasta que la ventana está pintada; mediana de 3 series de 7 aperturas)
+Medido en el equipo de pruebas (Linux, mismas librerías). No se ha podido medir en Windows; la
+mejora relativa debería ser similar porque se debe al código, no al sistema.
+
+                                     Antes (1.6, Python 3.12)   Después (2.0, Python 3.15.2)   Mejora
+  App compilada                              263 ms                      192 ms                 -27 %
+  Desde el código fuente                     255 ms                      157 ms                 -38 %
+  Módulos cargados al abrir                  374                         162                    -57 %
+  Excel (openpyxl) al abrir                  110 ms                      0 ms (se carga al exportar)
+
+
+PRUEBAS AUTOMÁTICAS (para quien mantenga el código)
+.venv\Scripts\python pruebas\ejecutar_pruebas.py   (tras una instalación, desde esta carpeta)
