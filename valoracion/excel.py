@@ -19,7 +19,6 @@ FUENTE = "Book Antiqua"
 F = Font(name=FUENTE, size=11)
 FB = Font(name=FUENTE, size=11, bold=True)
 FBW = Font(name=FUENTE, size=11, bold=True, color="FFFFFF")
-FT = Font(name=FUENTE, size=11, bold=True)
 FILL_HEAD = PatternFill("solid", fgColor="1F3864")
 FILL_LABEL = PatternFill("solid", fgColor="D9E1F2")
 FILL = {VALORABLE: PatternFill("solid", fgColor="E2EFDA"),
@@ -216,7 +215,6 @@ def exportar_aspirante(asp, cfg, ruta):
 
 
 def exportar_resumen(aspirantes, cfg, ruta):
-    from .motor import totales
     wb = Workbook()
     ws = wb.active
     ws.title = "Resumen"
@@ -256,25 +254,23 @@ def exportar_resumen(aspirantes, cfg, ruta):
     r = fh
     for n, a in enumerate(aspirantes, 1):
         r = fh + n
-        t = totales(a.cursos, cfg)
         hoja, refs = hojas[n - 1]
         q = "'" + hoja + "'!"
-        obs = []
-        if t["dudosos"]:
-            obs.append(f"{t['dudosos']} curso(s) pendiente(s) de revisión")
-        if cfg.tope and t["bruto"] > cfg.tope:
-            obs.append("Alcanza la puntuación máxima")
+        # Observaciones con fórmula: se actualizan si el tribunal cambia decisiones en las hojas
+        pend = f'IF(G{r}>0,G{r}&" curso(s) pendiente(s) de revisión","")'
+        maxi = f'IF(AND($D$4>0,I{r}>$D$4),"Alcanza la puntuación máxima","")'
+        obs = Formula(f'={pend}&IF(AND(G{r}>0,$D$4>0,I{r}>$D$4),"; ","")&{maxi}')
         vals = [n, a.nombre.strip(), a.dni.strip(), Formula("=" + q + refs["presentados"]),
                 Formula("=" + q + refs["valorados"]), Formula("=" + q + refs["no"]),
                 Formula("=" + q + refs["dudosos"]), Formula("=" + q + refs["horas"]),
-                Formula(f"=H{r}*$D$3"), Formula(f"=IF($D$4>0,MIN($D$4,I{r}),I{r})"), "; ".join(obs)]
+                Formula(f"=H{r}*$D$3"), Formula(f"=IF($D$4>0,MIN($D$4,I{r}),I{r})"), obs]
         for i, v in enumerate(vals, 1):
             al = JUST if i in (2, 11) else (CENT if i == 3 else DER)
             fmt = "0.0000" if i in (9, 10) else ("0.##" if i == 8 else None)
             _celda(ws, f"{get_column_letter(i)}{r}", v, FB if i == 10 else F, align=al, fmt=fmt)
-        if t["dudosos"]:
-            ws[f"G{r}"].fill = FILL[DUDOSO]
     fin = max(r, fh + 1)
+    # Dudosos pendientes en amarillo, también si el tribunal cambia decisiones dentro del Excel
+    ws.conditional_formatting.add(f"G{fh + 1}:G{fin}", FormulaRule(formula=[f"G{fh + 1}>0"], fill=FILL[DUDOSO]))
     ws.auto_filter.ref = f"A{fh}:K{fin}"
     ws.freeze_panes = f"A{fh + 1}"
     ws.page_setup.orientation = "landscape"

@@ -1,4 +1,4 @@
-# Valoración de Cursos 2.0.2: contexto completo del proyecto
+# Valoración de Cursos 2.1.0: contexto completo del proyecto
 
 Documento de traspaso para continuar el desarrollo en otro asistente. Recoge qué es la aplicación, cómo está construida, qué reglas aplica, todo lo que se ha cambiado hasta ahora, cómo se prueba y empaqueta, y qué queda pendiente.
 
@@ -6,10 +6,10 @@ Documento de traspaso para continuar el desarrollo en otro asistente. Recoge qu�
 
 **Valoración de Cursos** es una aplicación de escritorio local (macOS y Windows) que ayuda al tribunal o a la Sección de Recursos Humanos a valorar los cursos de formación presentados por los aspirantes en la fase de concurso de los procesos selectivos del Ayuntamiento de Benalmádena.
 
-* **Autor y titular:** Fernando Jesús Hernández Ruiz, Técnico de Administración General, Ayuntamiento de Benalmádena. Este crédito aparece en un botón de la barra de herramientas, en el diálogo "Acerca de", en el Info.plist de macOS y en la información de versión de Windows. Debe conservarse siempre.
+* **Autor y titular:** Fernando Jesús Hernández Ruiz, Técnico de Administración General, Ayuntamiento de Benalmádena. Este crédito aparece en el pie de la ventana, en el diálogo "Acerca de", en el Info.plist de macOS y en la información de versión de Windows. Debe conservarse siempre.
 * **Funcionamiento en una frase:** se crea un aspirante, se arrastran sus certificados (PDF digitales, PDF escaneados o imágenes), la app lee cada documento (con OCR si hace falta), separa los cursos, detecta horas o ECTS, entidad, denominación y materia, propone VALORABLE / NO VALORABLE / DUDOSO con motivos, el usuario revisa y corrige, y se exporta un Excel por aspirante y un Excel resumen.
 * **Todo es local:** no envía nada a Internet. El OCR es el del propio sistema operativo.
-* **Versión actual:** 2.0.2 (diciembre de 2026). Equivalencia funcional comprobada con la 1.6.
+* **Versión actual:** 2.1.0 (diciembre de 2026). Equivalencia con la 1.6 comprobada (con las mejoras de criterios de la 2.1.0 registradas y explicadas en `pruebas/cambios_2.1.0.json`).
 
 ## 2. Funcionalidades
 
@@ -65,6 +65,7 @@ Aplicados en `valoracion/reglas.py` y `valoracion/motor.py` (funciones `detectar
 
 | Archivo | Contenido |
 |---|---|
+| `valoracion/__init__.py` | Única fuente del número de versión (`__version__`). |
 | `app.py` | Punto de entrada. `--selftest` comprueba OCR (imagen generada), PDF digital incrustado (25 h, Igualdad), metadatos del Excel y construcción de la ventana. |
 | `valoracion/reglas.py` | Materias y palabras clave, patrones de entidades, titulación oficial, textos de criterios. |
 | `valoracion/motor.py` | Dataclasses `Curso`, `Config`, `Aspirante`; extracción de páginas y OCR por plataforma; segmentación; detección de horas, ECTS, entidad, título y materias; clasificación; duplicados; totales y puntos; extractos PDF. |
@@ -77,7 +78,8 @@ Aplicados en `valoracion/reglas.py` y `valoracion/motor.py` (funciones `detectar
 | `pyproject.toml`, `.python-version` | Python 3.15.2 exacto (requires-python ">=3.15,<3.16"). |
 | `instalador/macos/` | `Instalar Valoración Cursos.applescript` (se abre en el Editor de Scripts y se ejecuta con ▶), `instalar.sh` (todo el proceso), `progreso.js` (ventana de progreso Cocoa en JXA), `permisos.entitlements`, `LEEME.txt`. |
 | `instalador/windows/` | `instalar.ps1` (ventana WinForms de progreso), `desinstalar.ps1`, `LEEME.txt`. El `.cmd` de arranque lo genera `empaquetar.py`. |
-| `empaquetar.py` | Genera los dos ZIP de entrega: "Valoracion Cursos 2.0.2 (macOS).zip" y "(Windows).zip". |
+| `empaquetar.py` | Genera los dos ZIP de entrega para macOS y Windows (con la app precompilada o desde código). |
+| `.github/workflows/compilar.yml` | Compilación, autoprueba, empaquetado y creación de Release en GitHub Actions (`macos-15` y `windows-latest`). |
 | `pruebas/` | Pruebas automáticas y datos de prueba (ver apartado 7). |
 
 **Pila técnica:** Python 3.15.2 (con importaciones diferidas `lazy import` del PEP 810, solo a nivel de módulo), PySide6-Essentials 6.12, pypdfium2 5.15.2, Pillow 13, openpyxl 3.1.5, ocrmac 1.0.1 (macOS), winrt 4.2.1 (Windows), pytesseract (respaldo), PyInstaller 6.22.3 en modo onedir sin UPX, uv 0.13.10 para gestionar Python y dependencias.
@@ -89,9 +91,8 @@ Aplicados en `valoracion/reglas.py` y `valoracion/motor.py` (funciones `detectar
 ### macOS (Mac con chip Apple, macOS 14.4 o posterior)
 1. Descomprimir el ZIP.
 2. Doble clic en `Instalar Valoración Cursos.applescript` (se abre en el Editor de Scripts) y pulsar ▶ Ejecutar; confirmar "Instalar".
-3. El script lanza `instalador/macos/instalar.sh` en segundo plano, con su propia ventana de progreso:
-   comprobaciones (arm64, versión, Internet, 3 GB libres), quita la marca de cuarentena de la carpeta, descarga uv (con verificación SHA-256), instala Python 3.15.2 aislado, instala dependencias con `--require-hashes`, compila con PyInstaller, ejecuta la autoprueba, firma en local (ad hoc), sustituye la app en Aplicaciones de forma atómica conservando ajustes (si algo falla, restaura la anterior), registra en Launchpad y Spotlight, crea un `.dmg` y abre la app.
-4. **Por qué un .applescript y no una app:** en Mac con chip Apple, cualquier app descargada de Internet sin notarizar por Apple se rechaza con "está dañado y no se puede abrir", sin opción de abrirla igualmente. Un script del Editor de Scripts no es una app y no pasa por ese bloqueo. La única forma de tener un instalador de doble clic directo es la notarización con cuenta de desarrollador de Apple (pasos en el LEEME de macOS; no se ha hecho).
+3. El ZIP de la publicación ya contiene la app. El instalador comprueba el equipo, prepara una copia, la firma localmente, verifica OCR, PDF, Excel y ventana, instala en Aplicaciones y repite la autoprueba. Genera el DMG junto al instalador o en Descargas y ofrece abrir la app. No necesita Internet. Solo se compila si se usa el paquete de código.
+4. La app instaladora sin notarizar dio el aviso «está dañado» en la 2.0.2. Se mantiene el Editor de Scripts y su ventana de progreso. La firma local no equivale a notarización. El ensayo automatizado de la instalación no reproduce los permisos ni los avisos al descargar en Safari.
 
 ### Windows (Windows 10 1809 o posterior, u 11, de 64 bits)
 `Instalar Valoracion Cursos.cmd` lanza PowerShell oculto con ventana de progreso; instala en `%LOCALAPPDATA%\Programs`, crea acceso en el menú Inicio, asocia `.vcursos`, añade entrada de desinstalación y genera un ZIP portátil. Sin permisos de administrador. Registro en `%LOCALAPPDATA%\ValoracionCursos\Logs`.
@@ -125,31 +126,51 @@ Aplicados en `valoracion/reglas.py` y `valoracion/motor.py` (funciones `detectar
 * El instalador de macOS fallaba sin dejar registro: el ejecutable principal del instalador era un script sin firma. Se sustituyó por un lanzador nativo firmado. (Esta vía quedó superada por la 2.0.2.)
 * Windows sin cambios; versión igualada.
 
-### Versión 2.0.2 (actual)
+### Versión 2.0.2
 * El instalador de macOS mostraba "está dañado y no se puede abrir" (Gatekeeper con app descargada no notarizada en chip Apple). Se elimina la app instaladora y se sustituye por `Instalar Valoración Cursos.applescript`, que se ejecuta desde el Editor de Scripts; `instalar.sh` pasa a ejecutarse desde `instalador/macos/` dentro de la carpeta del proyecto y quita la marca de cuarentena antes de compilar.
 * LEEME de macOS reescrito con los pasos nuevos; LEEME de Windows y título de la ventana del instalador actualizados a 2.0.2.
 * La aplicación en sí no cambia respecto a la 2.0.
+
+### Versión 2.1.0 (actual)
+* **Fuente única de versión:** `valoracion/__init__.py` (`__version__`), leída por `pyproject.toml`, `comun_spec.py`, `valoracion/gui.py`, `empaquetar.py`, los instaladores y verificada por `pruebas/test_version.py`.
+* **Instaladores con app precompilada y ventana renovada:**
+  * Windows: ventana WinForms al estilo del Anonimizador (bienvenida con créditos, casilla de acceso en escritorio, proceso trabajador aparte sin congelarse, barra de progreso, cancelar, «Ver registro» y aviso final), desbloqueo automático (`Unblock-File`), asociación `.vcursos`, desinstalación desde Configuración > Aplicaciones y modos paquete/código (`-SoloCompilar`, `-SinVentana`).
+  * macOS: se mantiene el lanzamiento mediante `Instalar Valoración Cursos.applescript` con bienvenida renovada y créditos, ventana `progreso.js` con aviso final («Abrir Valoración Cursos», «Mostrar .dmg», «Ver registro»), y `instalar.sh` con soporte para app precompilada en ZIP (sin Internet) o compilación desde código.
+  * Flujo `.github/workflows/compilar.yml`: compila en `macos-15` y `windows-latest`, pasa la autoprueba, mide el arranque, empaqueta con `ditto`/`zipfile`, verifica los ZIP descomprimiéndolos y publicando Release.
+* **Motor y fiabilidad:** cancelación de PDF sin añadir cursos parciales y con aviso; progreso por página; límite del OCR de Windows ajustado a 2.600 px; cierre de imágenes tras leer; enlace al `.vcursos` conservado al recuperar autoguardado; recálculo de duplicados al eliminar cursos; diálogos Qt (`DontUseNativeDialog`) en lugar de nativos; tanteo previo a media resolución de los giros en OCR; fórmula dinámica en la columna «Observación» del Excel resumen.
+* **Criterios y tribunal:** corrección de horarios confundidos con duración («de 9 a 14 horas») y menciones al Ayuntamiento en el puesto del alumno; duración en minutos; «en colaboración con», discrepancias entre ECTS y horas y sumas de teoría y práctica sin total explícito pasan a DUDOSO; detección de posibles duplicados aproximados; filtro «Solo dudosos», botón y atajo F3 «Siguiente dudoso», atajos V / D / N, tabla ordenable, botón «Exportar todo» y motor OCR en «Acerca de».
+* **Interfaz:** estilo unificado con el Anonimizador (fondo claro cálido, tarjetas redondeadas, parámetros plegables, acciones agrupadas y progreso integrado).
 
 ## 7. Pruebas
 
 * `python pruebas/ejecutar_pruebas.py` (con el Python 3.15 del proyecto y `QT_QPA_PLATFORM=offscreen` si no hay pantalla) ejecuta:
   * Equivalencia con la 1.6: vuelca los resultados de los 22 certificados de `pruebas/datos` y los compara con `referencia_v1.6.json` (tolerante con pequeñas diferencias de OCR en macOS y Windows).
-  * `test_completo.py`: 35 comprobaciones de la interfaz y el flujo completo.
+  * Las pruebas de interfaz, novedades y versión verifican la recuperación, cancelación, edición, duplicados, exportación y codificación de los instaladores.
   * `test_extractos.py`: PDF de 40 cursos, separación y extractos.
   * `test_ocr_plataformas.py`: simula las API de Windows y de Apple con sus firmas reales para comprobar que cada plataforma usa su motor (requiere Tesseract).
-* `bash pruebas/instalador_macos/simular.sh <exito|fallo_autoprueba|cancelar|incompleto> <python>` ejecuta el `instalar.sh` real en Linux sustituyendo las herramientas exclusivas de macOS.
-* Último resultado (2.0.2): todo correcto, incluida la simulación desde el ZIP descomprimido.
-* **No verificado en equipos reales:** el instalador 2.0.2 no se ha ejecutado en un Mac real (sintaxis del AppleScript revisada a mano) y la versión de Windows no se ha ejecutado en un Windows real (compilación y OCR validados por simulación).
+* Se comparan 22 certificados con la referencia intacta. Las 24 observaciones del Excel resumen se evalúan con formulas en dos configuraciones. Los diez casos adicionales de cambios_2.1.0.json documentan los resultados anteriores y los aprobados. Al añadir manualmente 5 h en la simulación de reanálisis, el curso de la UMA pasa a DUDOSO por contradecir 15 ECTS y el máster oficial conserva la exclusión con un aviso por contradecir 60 ECTS. No cambian las propuestas iniciales de la referencia. Se comprueba que editar el título no resuelve una duda de duración.
+* La simulación en Linux se lanza con «bash pruebas/instalador_macos/simular.sh escenario ruta_a_python». Los escenarios son exito, paquete, fallo_autoprueba, fallo_instalada, fallo_primera, cancelar e incompleto. El simulador comprueba también el estado final y devuelve error si es incorrecto.
+* Medidas en Linux con Python 3.15.2 y Tesseract 5.5.6, de la 2.0.2 a la 2.1.0. Arranque desde código con Qt sin pantalla (mediana de siete procesos) de 238 a 238 ms en la revisión final (249 ms en una revisión intermedia). Lote digital de 40 cursos de 98 a 99 ms. El mismo lote de 54 páginas rasterizado a 200 ppp con inclinación y desenfoque de 38,6 a 30,2 s. Se mantienen los 40 cursos, las páginas y el reparto de decisiones (23 valorables, 9 no valorables y 8 dudosos). Se hicieron 96 llamadas en ambos casos. El ahorro procede de reducir la resolución de los giros de prueba. Estas medidas no predicen los tiempos del OCR nativo.
+
+* Las siete simulaciones y la batería local completa pasaron el 21 de diciembre de 2026. La ventana se revisó con Qt sin pantalla a 1280 × 720, con los parámetros abiertos y cerrados. Al cambiar el nombre se recalculan los avisos de todos los cursos.
+* En GitHub Actions (ejecución 50823197764) se instalaron los ZIP en macOS 15 arm64 y Windows. Ocho imágenes con Apple Vision tardaron 10,40 s en serie y 11,16 s con cuatro hilos. Windows tardó 0,52 y 0,24 s respectivamente con el idioma del perfil. Se mantiene la lectura secuencial hasta comprobar el efecto en un lote completo y el consumo de memoria.
 
 ## 8. Empaquetado y entrega
 
-`python3 empaquetar.py <carpeta_salida>` genera los dos ZIP. Reglas: conserva permisos de ejecución, `.cmd` con saltos CRLF, `.ps1` y LEEME de Windows en UTF-8 con BOM y CRLF. Al cambiar de versión hay que actualizar `APP_VERSION` en `valoracion/gui.py`, `version` en `pyproject.toml`, `VERSION` en `comun_spec.py` y en `empaquetar.py`, los LEEME y el título de `instalar.ps1`.
+La versión de ejecución se cambia solo en valoracion/__init__.py. El historial y los casos de regresión conservan los números históricos. «python3 empaquetar.py entrega» genera paquetes de código. Para la entrega se usan los argumentos de aplicación precompilada del flujo compilar.yml. Cada sistema extrae su ZIP y comprueba la instalación. El flujo de etiquetas valida que la etiqueta corresponda a la versión y requiere los dos ZIP antes de crear la publicación.
 
-## 9. Pendiente y posibles mejoras
+Lecciones de la 2.1.0
 
-* Confirmar en un Mac real que el instalador 2.0.2 funciona (si falla: mensaje exacto y último registro de `~/Library/Logs/ValoracionCursos`).
-* Opcional, no iniciado: incluir Tesseract en el paquete de Windows como respaldo del OCR integrado (para equipos sin el paquete de idioma español de OCR).
-* Opcional, no iniciado: firma con Developer ID y notarización para instalar con doble clic sin Editor de Scripts.
+* No mezclar UV_MANAGED_PYTHON y UV_PYTHON_PREFERENCE. Los instaladores aíslan la configuración de uv.
+* La autoprueba necesita el argumento --selftest antes de la ruta del informe. Una ejecución normal abre la interfaz y puede dejar el proceso esperando. La ventana de diagnóstico debe omitir recuperación, limpieza y autoguardado.
+* En Windows, leer el original como UTF-8 con BOM opcional y escribir exactamente una marca BOM y saltos CRLF. Un resultado de OCR correcto puede proceder del idioma del perfil si falta el español.
+* El archivo .vcursos y la copia de recuperación se guardan por separado. Los proyectos y los extractos de prueba deben usar directorios temporales.
+
+## 9. Pendiente y comprobación manual
+
+* En un Mac con chip Apple, descargar el ZIP por navegador, comprobar permisos del Editor de Scripts, progreso, apertura de la app y creación del DMG. La firma Developer ID y la notarización quedan pendientes.
+* En Windows del trabajo, probar la bienvenida, la casilla de escritorio, el aviso de OCR, el doble clic en un proyecto y la desinstalación desde Configuración. Las políticas del equipo pueden limitar PowerShell.
+* En ambos equipos, actualizar con una copia del proyecto, cancelar a mitad de un PDF, recuperar el trabajo y abrir los Excel en Microsoft Excel. El ensayo del OCR en paralelo usa imágenes de prueba y no activa la concurrencia en la lectura normal.
 
 ## 10. Preferencias del usuario (obligatorias)
 

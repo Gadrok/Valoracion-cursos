@@ -1,0 +1,136 @@
+# Compila Valoración de Cursos para macOS (Apple Silicon) y Windows en GitHub Actions,
+# pasa la autoprueba en ambos sistemas, empaqueta los ZIP listos para instalar sin Internet
+# y publica los paquetes en una Release cuando se lanza un tag v* o se pide manualmente.
+# Autor: Fernando Jesús Hernández Ruiz, Técnico de Administración General, Ayuntamiento de Benalmádena.
+name: Compilar
+
+on:
+  workflow_dispatch:
+    inputs:
+      publicar_release:
+        description: "Crear Release con los dos paquetes"
+        type: boolean
+        default: false
+  push:
+    branches: ["version-*"]
+    tags: ["v*"]
+
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Compilar y pasar autoprueba
+        run: ./instalador/macos/instalar.sh --solo-compilar --no-interactivo
+
+      - name: Mostrar informe de autoprueba y arranque
+        run: |
+          cat .compilacion/autoprueba.txt
+          cat .compilacion/arranque.txt
+
+      - name: Empaquetar ZIP para macOS
+        run: |
+          .venv/bin/python empaquetar.py entrega --plataforma macos --app-mac ".compilacion/dist/Valoración Cursos.app"
+
+      - name: Probar el ZIP empaquetado (descompresión e instalación)
+        run: |
+          mkdir -p /tmp/prueba_zip_mac
+          ditto -xk entrega/*.zip /tmp/prueba_zip_mac
+          CARPETA="$(find /tmp/prueba_zip_mac -maxdepth 1 -mindepth 1 -type d | head -1)"
+          "$CARPETA/instalador/macos/instalar.sh" --no-interactivo
+          test -s "$CARPETA/Valoración Cursos $(cat "$CARPETA/instalador/macos/VERSION").dmg"
+          cat "$HOME/Library/Logs/ValoracionCursos/autoprueba-instalada.txt"
+
+      - name: Comprobar scripts, versión y OCR de Apple Vision
+        run: |
+          osacompile -o "$RUNNER_TEMP/Instalar.scpt" instalador/macos/*.applescript
+          osacompile -l JavaScript -o "$RUNNER_TEMP/Progreso.scpt" instalador/macos/progreso.js
+          .venv/bin/python pruebas/test_version.py
+          .venv/bin/python pruebas/medir_ocr.py
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Valoracion-Cursos-macOS
+          path: entrega/*.zip
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Compilar y pasar autoprueba
+        shell: powershell
+        run: .\instalador\windows\instalar.ps1 -SoloCompilar -SinVentana
+
+      - name: Mostrar informe de autoprueba y arranque
+        shell: powershell
+        run: |
+          Get-Content -Encoding UTF8 .compilacion\autoprueba.txt
+          Get-Content -Encoding UTF8 .compilacion\arranque.txt
+
+      - name: Empaquetar ZIP para Windows
+        shell: powershell
+        run: |
+          .\.venv\Scripts\python.exe empaquetar.py entrega --plataforma windows --app-win ".compilacion\dist\Valoracion Cursos"
+
+      - name: Probar el ZIP empaquetado (descompresión e instalación)
+        shell: powershell
+        run: |
+          $tmp = Join-Path $env:TEMP 'prueba_zip_win'
+          if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+          $zip = Get-ChildItem entrega\*.zip | Select-Object -First 1
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $tmp -Force
+          $carpeta = Get-ChildItem $tmp -Directory | Select-Object -First 1
+          & (Join-Path $carpeta.FullName 'instalador\instalar.ps1') -SinVentana -Escritorio
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Content -Encoding UTF8 "$env:LOCALAPPDATA\ValoracionCursos\Logs\autoprueba-instalada.txt"
+          $registro = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ValoracionCursos'
+          $acceso = Join-Path ([Environment]::GetFolderPath('Desktop')) ((Get-ItemProperty $registro).DisplayName + '.lnk')
+          $extension = 'HKCU:\Software\Classes\.vcursos'
+          if (!(Test-Path $acceso) -or !(Test-Path $registro) -or
+              (Get-Item $extension).GetValue('') -ne 'ValoracionCursos.Proyecto') { throw 'Fallo en accesos o registro' }
+          & (Join-Path $carpeta.FullName 'instalador\instalar.ps1') -Desinstalar
+          if ((Test-Path $registro) -or (Test-Path $acceso) -or (Test-Path $extension)) { throw 'Desinstalación incompleta' }
+
+      - name: Pruebas de versión en Windows
+        shell: powershell
+        run: |
+          .\.venv\Scripts\python.exe pruebas\test_version.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe pruebas\medir_ocr.py
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Valoracion-Cursos-Windows
+          path: entrega/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: [macos, windows]
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.publicar_release == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          path: artefactos
+          merge-multiple: true
+      - name: Publicar Release en GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' valoracion/__init__.py | head -1)"
+          TAG="v$VERSION"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$TAG" ]]; then exit 1; fi
+          test -s "artefactos/Valoracion Cursos $VERSION (macOS).zip"
+          test -s "artefactos/Valoracion Cursos $VERSION (Windows).zip"
+          gh release create "$TAG" artefactos/*.zip --target "$GITHUB_SHA" \
+            --title "Valoración de Cursos $VERSION" --notes-file docs/NOTAS_VERSION.md

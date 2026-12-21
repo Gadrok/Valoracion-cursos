@@ -1,62 +1,73 @@
-VALORACIÓN DE CURSOS 2.0.2 · Windows
-====================================
+VALORACIÓN DE CURSOS · Windows
+==============================
 Valoración de la formación (cursos) en la fase de concurso de los procesos selectivos.
 Creado por Fernando Jesús Hernández Ruiz, Técnico de Administración General, Ayuntamiento de Benalmádena.
 
 
 INSTALACIÓN (sin consola ni administrador)
-1. Antes de descomprimir: clic derecho en el ZIP > Propiedades > marca "Desbloquear" > Aceptar.
-   (Evita avisos de seguridad de Windows con los archivos descargados.)
-2. Descomprime el ZIP completo (no lo abras directamente desde el ZIP).
-3. Doble clic en "Instalar Valoracion Cursos.cmd". Si aparece "Windows protegió tu PC",
-   pulsa "Más información" > "Ejecutar de todas formas".
-4. Se abre una ventana con barra de progreso. La primera instalación tarda unos minutos
-   (descarga unos 300 MB). Al terminar, aparece un aviso y la app se abre sola.
+1. Descomprime el ZIP completo en una carpeta (clic derecho > Extraer todo; no lo abras desde
+   dentro del ZIP ni lo dejes suelto en Descargas o el Escritorio).
+2. Doble clic en "Instalar Valoracion Cursos.cmd". Usa el ZIP de Gadrok/Valoracion-cursos en
+   GitHub. Si el equipo está gestionado y bloquea la instalación, consulta con Informática.
+3. Se abre una ventana de bienvenida con la opción de crear también un acceso en el escritorio.
+   Pulsa "Instalar".
+   · Si es el paquete de una versión publicada, ya trae la aplicación compilada: desbloquea los
+     archivos, comprueba el OCR de este Windows e instala sin conexión a Internet.
+   · Si es el código fuente del repositorio, descarga Python 3.15 aislado y compila la aplicación
+     en esa misma carpeta (unos minutos y unos 300 MB la primera vez).
+4. Al terminar, verás el aviso en la misma ventana y la aplicación se abrirá sola.
 
-Qué hace el instalador: descarga uv y Python 3.15.2 dentro de esta carpeta (no usa ni modifica
-ningún Python del equipo), instala las librerías con versiones exactas y comprobadas
-(huella SHA-256), compila la app, ejecuta una autoprueba (OCR de Windows, PDF, Excel y ventana),
-la instala en %LOCALAPPDATA%\Programs\Valoracion Cursos sustituyendo la versión anterior y
-conservando tus ajustes y datos, crea el acceso en el menú Inicio, asocia los proyectos
-.vcursos, la añade a "Aplicaciones instaladas" (desde donde se puede desinstalar) y crea en esta
-carpeta "Valoracion Cursos 2.0.2 (Windows, portable).zip" para reinstalarla o pasarla a otro equipo.
+Qué hace el instalador: instala la aplicación en %LOCALAPPDATA%\Programs\Valoracion Cursos sin
+necesitar permisos de administrador, sustituye la versión anterior de forma atómica (si algo
+falla, la restaura) conservando tus ajustes y proyectos, pasa una autoprueba antes y después de
+instalar (OCR de Windows, PDF, Excel y ventana), crea el acceso en el menú Inicio (y en el
+escritorio si lo marcas), asocia los archivos .vcursos, la registra en Configuración >
+Aplicaciones para poder desinstalarla y deja junto al instalador un paquete portátil (.zip) para
+compartirlo o pasarlo a otro equipo.
 
-Si algo falla, verás un mensaje y la versión que tuvieras instalada seguirá funcionando.
-Registro detallado: %LOCALAPPDATA%\ValoracionCursos\Logs\
+Si algo falla, la ventana muestra el motivo y un botón "Ver registro", y la versión que tuvieras
+instalada seguirá funcionando.
+Registro detallado: %LOCALAPPDATA%\ValoracionCursos\Logs\ultima-instalacion.log
 
-Requisitos: Windows 10 (1809) u 11 de 64 bits, 3 GB libres y conexión a Internet en la primera
-instalación. Para leer certificados escaneados se usa el OCR integrado de Windows, que necesita
-el idioma Español instalado (Configuración > Hora e idioma > Idioma); en un Windows en español ya
-lo está. Nota: Qt 6.12 es la última versión de Qt compatible con Windows 10.
+Requisitos: Windows 10 (1809) u 11 de 64 bits. Para leer certificados escaneados se usa el OCR
+integrado de Windows, que necesita el idioma Español instalado (Configuración > Hora e idioma >
+Idioma); en un Windows en español ya lo está. Nota: Qt 6.12 es la última versión de Qt compatible
+con Windows 10.
 
+
+NOVEDADES DE LA VERSIÓN 2.1.0
+· Nuevo instalador de Windows: ventana con bienvenida y créditos, casilla para crear acceso en el
+  escritorio, barra de progreso en segundo plano sin congelarse, botón «Ver registro», aviso
+  final integrado y desbloqueo automático de archivos (SmartScreen). Además, el paquete de
+  entrega ya incluye la aplicación compilada y probada para instalar sin Internet.
+· Interfaz renovada con el estilo del Anonimizador: tarjeta de parámetros plegable, acciones
+  agrupadas, progreso por página dentro de la propia ventana, filtro «Solo dudosos», botón y
+  atajo F3 para ir al siguiente dudoso, atajos V / D / N para decidir, tabla ordenable por
+  cualquier columna y botón «Exportar todo». El diálogo «Acerca de» indica el motor de OCR activo
+  y avisa si falta el paquete de idioma español en Windows.
+· Fiabilidad y OCR de Windows: límite de tamaño de imagen ajustado al máximo real de Windows OCR
+  (2.600 px) para evitar fallos en fotos grandes; cancelar a mitad de un PDF descarta el archivo
+  incompleto; se conserva el enlace al .vcursos al recuperar autoguardado; al borrar cursos se
+  recalculan los duplicados; las imágenes se cierran al terminar la lectura.
+· Criterios de valoración: no confunde horarios («de 9 a 14 horas») con duración; exige que
+  conste convocatoria u homologación cuando solo se menciona al Ayuntamiento en el puesto del
+  alumno; «en colaboración con» una Administración, discrepancia entre ECTS y horas y varias
+  cifras de horas pasan a DUDOSO; reconoce duración en minutos; detecta posibles duplicados
+  aunque el OCR varíe alguna letra.
+· Rendimiento: en PDF escaneados, las orientaciones alternativas se tantean primero a media
+  resolución antes de releer la página entera.
+· Excel resumen: la columna «Observación» («Alcanza la puntuación máxima») es una fórmula
+  dinámica.
 
 NOVEDADES DE LAS VERSIONES 2.0.1 Y 2.0.2
-· Sin cambios en Windows respecto a la 2.0 (las correcciones afectan solo al instalador de
-  macOS); se sube el número para que ambas versiones vayan a la par.
+· Sin cambios en Windows respecto a la 2.0; se subió el número para ir a la par que macOS.
 
 NOVEDADES DE LA VERSIÓN 2.0
 · Primera versión para Windows (la 1.x era solo para macOS). Misma funcionalidad; el OCR usa el
   motor integrado de Windows en lugar del de Apple. Los certificados HEIC del iPhone no se leen en
   Windows (los PDF, JPG y PNG sí).
 · Python 3.15.2 y librerías actualizadas (Qt 6.12, Pillow 13, pypdfium2 5.15, PyInstaller 6.22).
-· Arranque más rápido: las librerías pesadas (Excel, PDF, imágenes, OCR) se cargan solo cuando se
-  usan (importaciones diferidas de Python 3.15) y la ventana se muestra antes de cualquier tarea
-  de preparación.
-· Instalador con ventana propia, cancelación, registro y desinstalador.
-· Resultados idénticos a la versión 1.6: las pruebas automáticas (carpeta "pruebas") comparan 22
-  certificados, los totales y cada celda de los Excel con los de la versión 1.6.
 
 
-TIEMPO DE ARRANQUE (hasta que la ventana está pintada; mediana de 3 series de 7 aperturas)
-Medido en el equipo de pruebas (Linux, mismas librerías). No se ha podido medir en Windows; la
-mejora relativa debería ser similar porque se debe al código, no al sistema.
-
-                                     Antes (1.6, Python 3.12)   Después (2.0, Python 3.15.2)   Mejora
-  App compilada                              263 ms                      192 ms                 -27 %
-  Desde el código fuente                     255 ms                      157 ms                 -38 %
-  Módulos cargados al abrir                  374                         162                    -57 %
-  Excel (openpyxl) al abrir                  110 ms                      0 ms (se carga al exportar)
-
-
-PRUEBAS AUTOMÁTICAS (para quien mantenga el código)
-.venv\Scripts\python pruebas\ejecutar_pruebas.py   (tras una instalación, desde esta carpeta)
+MANTENIMIENTO
+Las pruebas automáticas y las instrucciones de compilación están en el README del repositorio.

@@ -1,9 +1,18 @@
 # -*- coding: utf-8 -*-
 """Ajustes compartidos por las recetas de PyInstaller de macOS y Windows."""
+import re
 import sys
 
 APP_NOMBRE_EJECUTABLE = "Valoracion Cursos"
-VERSION = "2.0.2"
+
+
+def _leer_version():
+    """Número de versión desde valoracion/__init__.py (única fuente)."""
+    with open("valoracion/__init__.py", encoding="utf-8") as f:
+        return re.search(r'^__version__ = "([^"]+)"', f.read(), re.M).group(1)
+
+
+VERSION = _leer_version()
 
 # Librerías que la app carga de forma diferida (lazy import): se declaran también aquí por seguridad
 OCULTOS_COMUNES = ["valoracion", "valoracion.gui", "valoracion.motor", "valoracion.excel", "valoracion.reglas",
