@@ -92,8 +92,12 @@ class _Resultado:
     def __init__(self, lineas): self.lines = [_Linea(t) for t in lineas]; self.text = " ".join(lineas)
 
 ESPANOL_DISPONIBLE = True
+TAMANOS = []
 class OcrEngine:
-    max_image_dimension = 10000
+    max_image_dimension = 2600  # valor real de Windows 10/11: una imagen mayor da error
+    @classmethod
+    def is_language_supported(cls, language, /):
+        return ESPANOL_DISPONIBLE and language.tag.startswith("es")
     @classmethod
     def try_create_from_language(cls, language, /):
         LLAMADAS.append(f"try_create_from_language:{language.tag}")
@@ -104,6 +108,9 @@ class OcrEngine:
         return cls()
     def recognize_async(self, bitmap, /):
         LLAMADAS.append("recognize_async")
+        TAMANOS.append(bitmap.img.size)
+        if max(bitmap.img.size) > self.max_image_dimension:
+            raise RuntimeError("The parameter is incorrect (imagen mayor que max_image_dimension)")
         return _Op(_Resultado(_tesseract_lineas(bitmap.img)))
 
 HILOS_COM = set()
@@ -203,7 +210,15 @@ try:
     LLAMADAS.clear()
     motor._ocr_pil(img)
     ok(any(l.startswith("init_apartment") for l in LLAMADAS), "segunda lectura en el mismo hilo: COM ya iniciado no rompe nada")
+    # Una foto de móvil o un escaneado a 600 ppp supera los 2600 px que admite el OCR de Windows
+    TAMANOS.clear()
+    grande = img.resize((img.width * 3, img.height * 3))
+    texto = motor._ocr_pil(grande)
+    ok(max(grande.size) > 2600 and TAMANOS and max(TAMANOS[-1]) <= 2600 and "25 horas" in texto,
+       f"imagen de {grande.size[0]}x{grande.size[1]} px: se reduce a {TAMANOS[-1] if TAMANOS else '?'} y se lee")
+    ok(motor.descripcion_ocr() == "OCR integrado de Windows (español)", "«Acerca de» indica el OCR de Windows en español")
     ESPANOL_DISPONIBLE = False
+    ok("SIN el idioma español" in motor.descripcion_ocr(), "avisa si falta el idioma español del OCR de Windows")
     LLAMADAS.clear()
     texto = motor._ocr_pil(img)
     ok("try_create_from_user_profile_languages" in LLAMADAS and "25 horas" in texto,

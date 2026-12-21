@@ -266,8 +266,11 @@ ENT_UNIVERSIDAD = [r"\buniversidad\b", r"\buniversitat\b", r"\buniversidade\b", 
 
 # Expresiones que acreditan que la Administración convoca, promueve, organiza u homologa el curso
 CONTEXTO_CONVOCATORIA = (r"(homologad|convocad|organizad[oa] por|promovid|plan de formacion|plan agrupado|plan unitario|"
-                         r"acuerdo de formacion|formacion para el empleo|en colaboracion con|a traves de|financiad|"
+                         r"acuerdo de formacion|formacion para el empleo|a traves de|financiad|"
                          r"aprobado mediante|resolucion de|por encargo de|en el marco del)")
+# "En colaboración con" no acredita convocatoria ni homologación (desde la 2.1.0: si lo expide una
+# entidad privada en colaboración con una Administración, se propone DUDOSO)
+CONTEXTO_COLABORACION = r"en colaboracion con"
 
 # Entidades cuyo encaje es discutible: se proponen como DUDOSO
 ENT_DUDOSA = [
@@ -306,11 +309,6 @@ TITULACION_CONTEXTO = r"(ha superado los estudios|ha finalizado los estudios|ha 
 # Frases que desactivan la sospecha de titulación oficial
 TITULO_NO_OFICIAL = [r"titulo propio", r"master propio", r"experto universitario", r"especialista universitario",
                      r"formacion permanente", r"extension universitaria", r"curso de verano", r"cursos de verano"]
-
-# Marcadores de inicio de certificado (para separar varios certificados en un mismo PDF)
-MARCADOR_CERTIFICADO = (r"\b(certifica|certificado|certificacion|diploma|acredita|hace constar|"
-                        r"ha (realizado|superado|participado|asistido|completado|seguido|cursado|finalizado)|"
-                        r"ha obtenido|por haber (realizado|superado|participado|asistido|completado))")
 
 CRITERIOS_TEXTO = [
     "Se valorarán cursos convocados u homologados por el Ayuntamiento de Benalmádena, Centros Oficiales o Administraciones Públicas.",

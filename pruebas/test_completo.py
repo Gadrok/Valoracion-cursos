@@ -44,6 +44,9 @@ for f, h in [("/mnt/user-data/uploads/0b37923c-CAMINOS_PARA_ADAPTARSE_AL_CAMBIO.
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.Yes)
 QMessageBox.information = staticmethod(lambda *a, **k: None)
 QMessageBox.warning = staticmethod(lambda *a, **k: None)
+gui.preguntar = lambda *a, **k: True   # cuadros de mensaje propios (no nativos) de la 2.1
+gui.informar = lambda *a, **k: None
+gui.avisar = lambda *a, **k: None
 gui.Ventana._ofrecer_abrir = lambda self, r, m: None
 datos = gui.ruta_datos()
 for x in ("autoguardado.json", "autoguardado.anterior.json"):

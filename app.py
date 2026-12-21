@@ -12,7 +12,7 @@ _PDF_PRUEBA = "JVBERi0xLjMKJZOMi54gUmVwb3J0TGFiIEdlbmVyYXRlZCBQREYgZG9jdW1lbnQgK
 def _selftest():
     """Autoprueba de la app compilada: OCR, lectura de PDF, Excel sin metadatos y ventana.
     Devuelve 0 si todo funciona, 2 si sólo falla el OCR (aviso), 1 si falla otra cosa."""
-    import base64, os, tempfile, zipfile
+    import base64, os, shutil, tempfile, zipfile
     from PIL import Image, ImageDraw, ImageFont
     from valoracion import motor, excel
     tmpd = tempfile.mkdtemp(prefix="vc_autoprueba_")
@@ -79,6 +79,8 @@ def _selftest():
         print("Ventana: FALLO", e)
         fallos.append("Ventana")
 
+    print("Motor de OCR:", motor.descripcion_ocr())
+    shutil.rmtree(tmpd, ignore_errors=True)
     if fallos:
         print("SELFTEST FALLO:", ", ".join(fallos))
         return 1
@@ -86,8 +88,21 @@ def _selftest():
     return 2 if aviso_ocr else 0
 
 
+def _salida_a_archivo(ruta):
+    """La app compilada no tiene consola (sys.stdout es None en Windows): el informe va a un archivo."""
+    f = open(ruta, "w", encoding="utf-8", buffering=1)
+    sys.stdout = sys.stderr = f
+    return f
+
+
 if __name__ == "__main__":
     if "--selftest" in sys.argv:
+        i = sys.argv.index("--selftest")
+        if len(sys.argv) > i + 1 and not sys.argv[i + 1].startswith("-"):
+            _salida_a_archivo(sys.argv[i + 1])
+        elif sys.stdout is None:
+            import os, tempfile
+            _salida_a_archivo(os.path.join(tempfile.gettempdir(), "valoracion_cursos_autoprueba.txt"))
         sys.exit(_selftest())
     from valoracion.gui import main
     sys.exit(main())

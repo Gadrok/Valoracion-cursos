@@ -1,8 +1,8 @@
 [project]
 name = "valoracion-cursos"
-version = "2.0.2"
+dynamic = ["version"]
 description = "Valoración de la formación (cursos) en la fase de concurso de procesos selectivos"
-readme = "LEEME.txt"
+readme = "README.md"
 requires-python = ">=3.15,<3.16"
 authors = [{ name = "Fernando Jesús Hernández Ruiz, Técnico de Administración General, Ayuntamiento de Benalmádena" }]
 dependencies = [
@@ -23,7 +23,18 @@ dependencies = [
 
 [dependency-groups]
 compilacion = ["pyinstaller>=6.22,<7"]
-pruebas = ["reportlab>=4.4", "pytesseract>=0.3.13"]
+pruebas = ["reportlab>=4.4", "pytesseract>=0.3.13", "formulas>=1.3"]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["valoracion"]
+
+[tool.setuptools.dynamic]
+# Única fuente del número de versión
+version = { attr = "valoracion.__version__" }
 
 [tool.uv]
 python-preference = "only-managed"

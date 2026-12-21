@@ -14,7 +14,7 @@ CAMPOS = ["paginas", "denominacion", "entidad", "tipo_entidad", "horas", "ects",
 def volcar_curso(c):
     return {k: getattr(c, k) for k in CAMPOS}
 
-res = {"analisis": {}, "reanalisis": {}, "excel": {}}
+res = {"analisis": {}, "reanalisis": {}, "excel": {}, "excel_calculado": {}}
 cfg = motor.Config()
 archivos = sorted(f for f in glob.glob(os.path.join(DATOS, "*"))
                   if os.path.splitext(f)[1].lower() in (".pdf", ".jpg", ".jpeg", ".png")) + extra
@@ -55,6 +55,21 @@ def celdas(ruta):
         out[ws.title] = filas
     return out, dict(wb.properties.__dict__)
 
+def calculados(ruta):
+    """Valor que Excel mostraría en cada celda con fórmula de la hoja Resumen (None si falta «formulas»)."""
+    try:
+        import formulas
+    except ImportError:
+        return None
+    sol = formulas.ExcelModel().loads(ruta).finish().calculate()
+    out = {}
+    for k, v in sol.items():
+        hoja, _, celda = k.rpartition("!")
+        if hoja.upper().endswith("RESUMEN'") and ":" not in celda:
+            val = v.value[0, 0] if hasattr(v, "value") else v
+            out[celda] = val if isinstance(val, (int, float, str)) else str(val)
+    return out
+
 d = tempfile.mkdtemp()
 for cfg_x in (motor.Config(valor_hora=0.01, tope=0.0), motor.Config(valor_hora=0.025, tope=1.5)):
     clave = f"{cfg_x.valor_hora}-{cfg_x.tope}"
@@ -64,6 +79,7 @@ for cfg_x in (motor.Config(valor_hora=0.01, tope=0.0), motor.Config(valor_hora=0
     cr, pr = celdas(os.path.join(d, "r.xlsx"))
     res["excel"][clave] = {"aspirante": ca, "resumen": cr,
                            "metadatos": {k: str(v) for k, v in pr.items() if k in ("creator", "lastModifiedBy", "title", "subject", "keywords", "description")}}
+    res["excel_calculado"][clave] = calculados(os.path.join(d, "r.xlsx"))
     res["totales_" + clave] = [motor.totales(a.cursos, cfg_x) for a in aspirantes]
 with open(salida, "w", encoding="utf-8") as fh:
     json.dump(res, fh, ensure_ascii=False, indent=1, sort_keys=True)

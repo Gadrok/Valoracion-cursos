@@ -16,6 +16,7 @@ from . import reglas
 # no al abrir la app. Si una librería opcional no existe en el sistema (p. ej. ocrmac en Windows),
 # el error sólo aparece al usarla y se gestiona allí.
 lazy import asyncio
+lazy import difflib
 lazy import io
 lazy import subprocess
 lazy import tempfile
@@ -35,8 +36,13 @@ DUDOSO = "DUDOSO"
 ESTADOS = [VALORABLE, DUDOSO, NO_VALORABLE]
 
 EXT_PDF = {".pdf"}
-EXT_IMG = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".gif", ".webp", ".heic", ".heif"}
+EXT_HEIC = {".heic", ".heif"}  # sólo macOS (se convierten con «sips», que no existe en Windows)
+EXT_IMG = {".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".gif", ".webp"} | (EXT_HEIC if sys.platform == "darwin" else set())
 EXT_SOPORTADAS = EXT_PDF | EXT_IMG
+
+
+class Cancelado(Exception):
+    """El usuario ha cancelado la lectura: el archivo a medias se descarta entero."""
 
 
 # ----------------------------------------------------------------------------
@@ -181,15 +187,13 @@ def _init_winrt_hilo():
     """WinRT exige inicializar COM en cada hilo que lo usa (la lectura va en un hilo aparte)."""
     try:
         import winrt.runtime as rt  # dentro de una función se usa import normal
-        for nombre in ("init_apartment",):
-            f = getattr(rt, nombre, None)
-            if f:
-                try:
-                    f(getattr(rt, "MTA", 1))
-                except Exception:
-                    pass
+        rt.init_apartment(getattr(rt, "MTA", 1))
     except Exception:
-        pass
+        pass  # ya inicializado en este hilo, o WinRT no disponible (se gestiona al leer)
+
+
+# OcrEngine.MaxImageDimension: el OCR de Windows rechaza imágenes con un lado mayor (es 2600 px)
+LIMITE_OCR_WINDOWS = 2600
 
 
 def _ocr_windows(img):
@@ -198,10 +202,10 @@ def _ocr_windows(img):
         _init_winrt_hilo()
         buf = io.BytesIO()
         img = img.convert("RGB")
-        lim = 9000  # OcrEngine.MaxImageDimension ronda 10000 px
+        lim = int(getattr(win_ocr.OcrEngine, "max_image_dimension", 0) or LIMITE_OCR_WINDOWS)
         if max(img.size) > lim:
             f = lim / max(img.size)
-            img = img.resize((int(img.width * f), int(img.height * f)))
+            img = img.resize((max(1, int(img.width * f)), max(1, int(img.height * f))), Image.LANCZOS)
         img.save(buf, "PNG")
         datos = buf.getvalue()
 
@@ -236,6 +240,32 @@ def _ocr_windows(img):
         return None
 
 
+def descripcion_ocr() -> str:
+    """Qué motor de OCR usará la app en este equipo (para «Acerca de» y los avisos). Puede tardar
+    algo la primera vez (carga las librerías del sistema): llamarla fuera del hilo de la ventana."""
+    if sys.platform == "darwin":
+        try:
+            ocrmac.OCR  # noqa: B018 (fuerza la carga diferida)
+            return "Apple Vision (español), integrado en macOS"
+        except Exception:
+            pass
+    if sys.platform == "win32":
+        try:
+            _init_winrt_hilo()
+            if win_ocr.OcrEngine.is_language_supported(win_glob.Language("es-ES")):
+                return "OCR integrado de Windows (español)"
+            if win_ocr.OcrEngine.try_create_from_user_profile_languages():
+                return ("OCR integrado de Windows SIN el idioma español: los escaneados se leerán peor. "
+                        "Instálalo en Configuración > Hora e idioma > Idioma y región > Español (España) > "
+                        "Opciones de idioma > Reconocimiento óptico de caracteres")
+        except Exception:
+            pass
+    try:
+        return f"Tesseract {pytesseract.get_tesseract_version()}"
+    except Exception:
+        return "no disponible: los PDF escaneados y las imágenes no se podrán leer"
+
+
 def _ordenar_vision(res) -> str:
     """Ordena observaciones de Vision (bbox normalizado, origen abajo-izquierda) en líneas."""
     items = []
@@ -267,18 +297,23 @@ def _abrir_imagen(ruta):
         tmp = os.path.join(tempfile.gettempdir(), uuid.uuid4().hex + ".jpg")
         subprocess.run(["sips", "-s", "format", "jpeg", ruta, "--out", tmp],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-        img = Image.open(tmp)
+        ruta_leer = tmp
+    else:
+        ruta_leer, tmp = ruta, ""
+    # Se lee entera y se cierra el archivo enseguida (en Windows un archivo abierto queda bloqueado)
+    with Image.open(ruta_leer) as original:
+        try:
+            img = ImageOps.exif_transpose(original)
+        except Exception:
+            img = None
+        if img is None or img is original:
+            img = original.copy()
         img.load()
+    if tmp:
         try:
             os.remove(tmp)
         except OSError:
             pass
-    else:
-        img = Image.open(ruta)
-    try:
-        img = ImageOps.exif_transpose(img)
-    except Exception:
-        pass
     if img.mode not in ("RGB", "L"):
         img = img.convert("RGB")
     return img
@@ -319,8 +354,14 @@ def _ocr_robusto(img, probar_giros=True):
     if not probar_giros or (not texto.strip() and _pagina_en_blanco(img)):
         return texto, q  # página digital o en blanco: no se prueban otras orientaciones
     mejor = (q, texto)
+    # Las otras orientaciones se tantean primero a media resolución (la cuarta parte de píxeles): una
+    # página derecha pero con poco texto (p. ej. un reverso con los contenidos) ya no se lee tres
+    # veces más a resolución completa. Sólo se relee entera la orientación que mejora a la actual.
+    reducida = img.reduce(2) if min(img.size) >= 1200 else None
     for ang in (90, 270, 180):
         try:
+            if reducida is not None and calidad_texto(_ocr_pil(reducida.rotate(ang, expand=True))) <= mejor[0]:
+                continue
             t2 = _ocr_pil(img.rotate(ang, expand=True))
         except Exception:
             continue
@@ -352,10 +393,14 @@ _RE_UTIL = re.compile(r"\b(horas?|ects|creditos|certific|diploma|ha realizado|ha
 # ----------------------------------------------------------------------------
 # Extracción por páginas
 # ----------------------------------------------------------------------------
-def extraer_paginas(ruta: str, forzar_ocr: bool = False, cancelar=None):
-    """Devuelve lista de (num_pagina, texto, usado_ocr, lectura_baja)."""
+def extraer_paginas(ruta: str, forzar_ocr: bool = False, cancelar=None, progreso=None):
+    """Devuelve lista de (num_pagina, texto, usado_ocr, lectura_baja).
+    cancelar(): si devuelve True se lanza Cancelado (nunca se devuelve un archivo leído a medias).
+    progreso(pagina, total): se llama al empezar cada página."""
     ext = os.path.splitext(ruta)[1].lower()
     if ext in EXT_IMG:
+        if progreso:
+            progreso(1, 1)
         img = _abrir_imagen(ruta)
         t, q = _ocr_robusto(img)
         return [(1, t, True, q < UMBRAL_LECTURA)]
@@ -363,9 +408,12 @@ def extraer_paginas(ruta: str, forzar_ocr: bool = False, cancelar=None):
         out = []
         pdf = pdfium.PdfDocument(ruta)
         try:
-            for i in range(len(pdf)):
+            total = len(pdf)
+            for i in range(total):
                 if cancelar and cancelar():
-                    break
+                    raise Cancelado()
+                if progreso:
+                    progreso(i + 1, total)
                 page = pdf[i]
                 try:
                     tp = page.get_textpage()
@@ -566,6 +614,16 @@ RE_HORAS = [
 ]
 RE_CONTEXTO_TOTAL = re.compile(r"(duracion|total|carga lectiva|carga horaria|horas lectivas|con un total|equivalente)")
 RE_HORA_RELOJ = re.compile(r"(a las|de las|desde las|hasta las|las)\s*$")
+# "en horario de 9 a 14 horas", "de 16 a 20 h": la segunda cifra es una hora del reloj, no la duración
+RE_RANGO_RELOJ = re.compile(r"\b(?:de|desde|entre)\s+(?:las\s+)?\d{1,2}(?:[:.]\d{2})?\s*(?:h\.?|horas)?\s+(?:a|y|hasta)\s+(?:las\s+)?$")
+# "1 hora y 30 minutos" / "90 minutos"
+RE_HORAS_MINUTOS = re.compile(NUM + r"\s*horas?\s*(?:y\s*)?(\d{1,2})\s*min(?:utos|\.)?(?![a-z])")
+RE_MINUTOS = re.compile(NUM + r"\s*(?:minutos|min\.)(?![a-z])")
+# "20 horas teóricas y 10 horas prácticas": partes de la duración que deben sumarse
+RE_PARTE_TEORIA = re.compile(NUM + r"\s*(?:horas?|h\.?)\s*(?:de\s+)?(?:teoric[ao]s?|teoria|presenciales)\b")
+RE_PARTE_PRACTICA = re.compile(NUM + r"\s*(?:horas?|h\.?)\s*(?:de\s+)?(?:practic[ao]s?|no presenciales|online|on line|a distancia|virtuales)\b")
+AVISO_SUMA = "Horas sumadas"
+AVISO_MINUTOS = "Duración indicada en minutos"
 
 RE_ECTS = [
     re.compile(NUM + r"\s*(?:creditos?\s*)?(?:europeos\s*)?\(?\s*e\.?\s?c\.?\s?t\.?\s?s\.?\)?(?![a-z])"),
@@ -584,12 +642,21 @@ def _f(s: str) -> float:
 def detectar_horas(tn: str):
     """Devuelve (horas, lista_candidatos, alertas)."""
     cands = []  # (valor, prioridad)
+    combinados = set()  # "1 hora y 30 minutos": la cifra de horas sola no se cuenta aparte
+    for m in RE_HORAS_MINUTOS.finditer(tn):
+        v = round(_f(m.group(1)) + int(m.group(2)) / 60, 2)
+        if 0 < v <= 3000 and int(m.group(2)) < 60:
+            ctx = tn[max(0, m.start() - 60):m.end() + 20]
+            cands.append((v, 1 + (2 if RE_CONTEXTO_TOTAL.search(ctx) else 0)))
+            combinados.add(m.start())
     for rx, prio in RE_HORAS:
         for m in rx.finditer(tn):
             raw = m.group(1)
+            if m.start() in combinados:
+                continue
             unidad = m.group(2) if m.lastindex and m.lastindex >= 2 else "horas"
             antes = tn[max(0, m.start() - 14):m.start()]
-            if RE_HORA_RELOJ.search(antes):
+            if RE_HORA_RELOJ.search(antes) or RE_RANGO_RELOJ.search(tn[max(0, m.start() - 40):m.start()]):
                 continue
             # 10.30 h  / 09:00 h -> hora de reloj
             if unidad and not unidad.startswith("hora") and re.search(r"[.,]\d{2}$", raw):
@@ -612,11 +679,26 @@ def detectar_horas(tn: str):
             cands.append((v, 1 + (2 if RE_CONTEXTO_TOTAL.search(ctx) else 0)))
     alertas = []
     if not cands:
+        mins = [_f(m.group(1)) for m in RE_MINUTOS.finditer(tn)
+                if not RE_HORA_RELOJ.search(tn[max(0, m.start() - 14):m.start()])]
+        mins = [v for v in mins if 0 < v <= 3000 * 60]
+        if mins:
+            horas = round(max(mins) / 60, 2)
+            alertas.append(f"{AVISO_MINUTOS} ({_fmt(max(mins))} min = {_fmt(horas)} h)")
+            return horas, [horas], alertas
         return None, [], alertas
     maxp = max(p for _, p in cands)
     top = [v for v, p in cands if p == maxp]
     horas = max(top)
     distintos = sorted(set(v for v, _ in cands))
+    teoria = sorted({_f(m.group(1)) for m in RE_PARTE_TEORIA.finditer(tn)})
+    practica = sorted({_f(m.group(1)) for m in RE_PARTE_PRACTICA.finditer(tn)})
+    if len(teoria) == 1 and len(practica) == 1:
+        suma = teoria[0] + practica[0]
+        if suma not in distintos and horas in (teoria[0], practica[0]):
+            alertas.append(f"{AVISO_SUMA}: {_fmt(teoria[0])} h teóricas o presenciales y "
+                           f"{_fmt(practica[0])} h prácticas o a distancia = {_fmt(suma)} h")
+            return suma, sorted(distintos + [suma]), alertas
     top_dist = sorted(set(top))
     if len(top_dist) > 1 or (maxp < 3 and len(distintos) > 1 and horas != sum(v for v in distintos if v != horas)):
         alertas.append("Varias cifras de horas en el documento (" +
@@ -689,11 +771,26 @@ def _titulo_es(s: str) -> str:
     return " ".join(out)
 
 
+# Menciones a un Ayuntamiento como lugar de trabajo del aspirante ("empleado del Ayuntamiento de
+# Benalmádena"): no dicen quién organiza el curso. Se tapan con espacios (mismas posiciones).
+RE_DESTINATARIO = re.compile(
+    r"\b(?:emplead[oa]s?|personal|trabajador(?:a|es|as)?|funcionari[oa]s?|con destino en|adscrit[oa]s? a|"
+    r"perteneciente a|al servicio de)\s+(?:del?|al|la|el|en el)?\s*(?:excmo\.?\s+|ilmo\.?\s+)?"
+    r"(?:ayuntamiento|ayto\.?)\s+de\s+[a-z]+")
+
+
 def detectar_entidad(texto: str, tn: str):
     """Devuelve (tipo, entidad, nivel, motivo). nivel: ok | universidad | dudoso | privada | desconocida"""
     hallazgos = []
+    tn = RE_DESTINATARIO.sub(lambda x: " " * len(x.group(0)), tn)
+    convocatoria = re.search(reglas.CONTEXTO_CONVOCATORIA, tn)
     m = _buscar(tn, reglas.ENT_AYTO_BENALMADENA)
     if m:
+        priv = _buscar(tn, reglas.ENT_PRIVADA)
+        if priv is not None and priv.start() < m.start() and not convocatoria:
+            return ("Entidad privada a verificar", _nombre_entidad(texto, priv, tn), "dudoso",
+                    "Entidad privada que menciona al Ayuntamiento de Benalmádena sin constar convocatoria "
+                    "u homologación: verificar")
         return ("Ayuntamiento de Benalmádena", "Ayuntamiento de Benalmádena", "ok",
                 "Organizado/homologado por el Ayuntamiento de Benalmádena")
     # Homologación expresa
@@ -710,7 +807,7 @@ def detectar_entidad(texto: str, tn: str):
     if m:
         hallazgos.append(("Organización sindical (AFEDAP)", _nombre_entidad(texto, m, tn), "ok",
                           "Organización sindical integrante del Acuerdo de Formación para el Empleo de las AAPP"))
-    m = _buscar(tn, reglas.ENT_ADMIN_PUBLICA)
+    m_admin = m = _buscar(tn, reglas.ENT_ADMIN_PUBLICA)
     if m:
         hallazgos.append(("Administración Pública / Centro oficial", _nombre_entidad(texto, m, tn), "ok",
                           "Convocado/organizado por Administración Pública o Centro oficial"))
@@ -720,10 +817,17 @@ def detectar_entidad(texto: str, tn: str):
     if hallazgos:
         tipo, ent, nivel, mot = hallazgos[0]
         priv = _buscar(tn, reglas.ENT_PRIVADA)
-        if (tipo == "Administración Pública / Centro oficial" and priv is not None
-                and not re.search(reglas.CONTEXTO_CONVOCATORIA, tn)):
-            return ("Entidad privada a verificar", _nombre_entidad(texto, priv, tn), "dudoso",
-                    "Entidad privada que menciona a una Administración sin constar convocatoria u homologación: verificar")
+        if tipo == "Administración Pública / Centro oficial" and priv is not None and not convocatoria:
+            colaboracion = re.search(reglas.CONTEXTO_COLABORACION, tn)
+            if not colaboracion:
+                return ("Entidad privada a verificar", _nombre_entidad(texto, priv, tn), "dudoso",
+                        "Entidad privada que menciona a una Administración sin constar convocatoria u homologación: verificar")
+            if priv.start() < m_admin.start():
+                # Lo expide la entidad privada "en colaboración con" la Administración: las bases piden
+                # que la Administración lo convoque u homologue
+                return ("Entidad privada a verificar", _nombre_entidad(texto, priv, tn), "dudoso",
+                        "Entidad privada en colaboración con una Administración: las bases exigen que el curso "
+                        "esté convocado u homologado por ella, verificar")
         return hallazgos[0]
     m = _buscar(tn, reglas.ENT_UNIVERSIDAD)
     if m:
@@ -875,12 +979,12 @@ def analizar_texto(texto: str, archivo: str, cfg: Config, ocr: bool = False,
             if k in corregido:
                 setattr(c, k, corregido[k])
         if "horas" in corregido or "ects" in corregido:
-            c.alertas = [a for a in c.alertas if not a.startswith("Varias cifras de horas")]
+            c.alertas = [a for a in c.alertas if not a.startswith(("Varias cifras de horas", AVISO_SUMA, AVISO_MINUTOS))]
             creditos = None if (c.horas or c.ects) else creditos
         c.editado = True
     c.recalcular_horas()
     if ects and horas and abs(ects * reglas.ECTS_HORAS - horas) > 0.5:
-        c.alertas.append(f"Discrepancia: {_fmt(ects)} ECTS = {_fmt(ects * reglas.ECTS_HORAS)} h frente a {_fmt(horas)} h indicadas")
+        c.alertas.append(f"{AVISO_DISCREPANCIA} {_fmt(ects)} ECTS = {_fmt(ects * reglas.ECTS_HORAS)} h frente a {_fmt(horas)} h indicadas")
     tn_m = tn
     for parte in normalizar(aspirante).replace(",", " ").split():
         if len(parte) > 2:  # evita que apellidos como Alemán o Francés cuenten como idioma
@@ -929,6 +1033,10 @@ def clasificar(c: Curso, cfg: Config, tn: str, nivel: str, motivo_ent: str, cred
             ok.append(f"{_fmt(c.horas_computables)} h")
         if c.horas_computables > 600:
             dud.append("Duración muy elevada: comprobar que no se trata de estudios oficiales o de un error de lectura")
+        if not c.editado and any(a.startswith(AVISO_SUMA) for a in c.alertas):
+            dud.append("Duración obtenida sumando horas teóricas y prácticas: confirmar el total en el certificado")
+        if not c.editado and any(a.startswith(AVISO_DISCREPANCIA) for a in c.alertas):
+            dud.append("Las horas indicadas no coinciden con los créditos ECTS: confirmar la duración computable")
     # Entidad
     if nivel == "ok":
         ok.append(motivo_ent)
@@ -973,9 +1081,11 @@ def clasificar(c: Curso, cfg: Config, tn: str, nivel: str, motivo_ent: str, cred
     c.decision = c.propuesta
 
 
-def analizar_archivo(ruta: str, cfg: Config, aspirante: str = "", cancelar=None):
+def analizar_archivo(ruta: str, cfg: Config, aspirante: str = "", cancelar=None, progreso=None):
     try:
-        paginas = extraer_paginas(ruta, cfg.forzar_ocr, cancelar)
+        paginas = extraer_paginas(ruta, cfg.forzar_ocr, cancelar, progreso)
+    except Cancelado:
+        raise
     except Exception as e:
         c = Curso(archivo=os.path.basename(ruta), ruta=os.path.abspath(ruta),
                   denominacion=os.path.splitext(os.path.basename(ruta))[0])
@@ -1001,6 +1111,12 @@ def analizar_archivo(ruta: str, cfg: Config, aspirante: str = "", cancelar=None)
 
 
 _DUP = "Posible duplicado de "
+AVISO_DISCREPANCIA = "Discrepancia:"
+
+
+def _numeros_titulo(t: str):
+    """Números y ordinales romanos del título: "Excel nivel I" y "Excel nivel II" son cursos distintos."""
+    return re.findall(r"\b(\d+|[ivxl]+)\b", normalizar(t))
 
 
 def marcar_duplicados(cursos):
@@ -1024,6 +1140,19 @@ def marcar_duplicados(cursos):
                 c.motivos.insert(0, aviso)
         else:
             vistos[clave] = c
+    # 3) Títulos casi idénticos (p. ej. una letra distinta por el OCR) con las mismas horas: sólo aviso
+    marcados = {id(c) for c in cursos if any(a.startswith(_DUP) for a in c.alertas)}
+    unicos = list(vistos.items())
+    for i, ((tit, horas), c) in enumerate(unicos):
+        if id(c) in marcados or len(tit) < 12:
+            continue
+        for (tit_o, horas_o), o in unicos[:i]:
+            if abs(horas - horas_o) < 0.01 and len(tit_o) >= 12 and \
+                    _numeros_titulo(c.denominacion) == _numeros_titulo(o.denominacion) and \
+                    difflib.SequenceMatcher(None, tit, tit_o).ratio() >= 0.9:
+                c.alertas.append(f"{_DUP}«{o.denominacion[:60]}» ({o.archivo}"
+                                 f"{', pág. ' + o.paginas if o.paginas else ''}; título casi idéntico, verificar)")
+                break
 
 
 def puntos_curso(c: Curso, cfg: Config) -> float:

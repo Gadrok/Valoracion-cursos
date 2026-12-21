@@ -5,6 +5,8 @@ from PySide6.QtTest import QTest
 from PySide6.QtGui import QDesktopServices
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.Yes)
 from valoracion import gui, motor
+gui.preguntar = lambda *a, **k: True
+gui.informar = gui.avisar = lambda *a, **k: None
 gui.Ventana._recuperar = lambda self: None
 abiertos=[]; QDesktopServices.openUrl = staticmethod(lambda u: abiertos.append(u.toLocalFile()) or True)
 app=gui.AplicacionMac([]); gui.aplicar_tema(app); w=gui.Ventana(); w.show()

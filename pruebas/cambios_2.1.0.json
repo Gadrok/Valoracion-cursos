@@ -1,0 +1,294 @@
+{
+ "descripcion": "Cambios de resultado de la versión 2.1.0 respecto de la 2.0.2 y la 1.6, con su explicación. ejecutar_pruebas.py los comprueba: una diferencia que no figure aquí es un fallo.",
+ "excel": [
+  {
+   "hoja": "Resumen",
+   "columna": "K",
+   "explicacion": "La columna Observaciones del Resumen pasa de texto fijo a fórmula, para que se actualice si el tribunal cambia a mano los cursos dudosos (columna G), los puntos (columna I) o el máximo (D4). Se comprueba que el valor calculado de cada fórmula es idéntico al texto que escribía la 1.6. El relleno de las filas con dudosos pasa a formato condicional por la misma razón."
+  }
+ ],
+ "casos": [
+  {
+   "id": "horario_sin_duracion",
+   "texto": "AYUNTAMIENTO DE MÁLAGA\nCERTIFICA que D. Juan Pérez García ha realizado el curso \"Gestión del tiempo y organización\" celebrado del 1 al 5 de marzo en horario de 9 a 14 horas.",
+   "explicacion": "«de 9 a 14 horas» es un horario, no la duración. La 2.0.2 tomaba 14 h y lo valoraba; sin duración las bases no permiten valorarlo.",
+   "v2_0_2": {
+    "propuesta": "VALORABLE",
+    "horas_computables": 14.0,
+    "tipo_entidad": "Administración Pública / Centro oficial",
+    "motivos": [
+     "14 h",
+     "Convocado/organizado por Administración Pública o Centro oficial",
+     "Materia: Conocimiento de técnicas de organización; Organizativas"
+    ],
+    "alertas": []
+   },
+   "v2_1_0": {
+    "propuesta": "NO VALORABLE",
+    "horas_computables": 0.0,
+    "tipo_entidad": "Administración Pública / Centro oficial",
+    "motivos": [
+     "No consta la duración en horas"
+    ],
+    "alertas": []
+   }
+  },
+  {
+   "id": "horario_con_duracion",
+   "texto": "AYUNTAMIENTO DE MÁLAGA\nCERTIFICA que D. Juan Pérez García ha realizado el curso \"Gestión del tiempo y organización\", con una duración de 25 horas, en horario de 9 a 14 horas.",
+   "explicacion": "Mismas horas (25 h); desaparece el aviso de «varias cifras» porque el 14 del horario ya no se considera duración.",
+   "v2_0_2": {
+    "propuesta": "VALORABLE",
+    "horas_computables": 25.0,
+    "tipo_entidad": "Administración Pública / Centro oficial",
+    "motivos": [
+     "25 h",
+     "Convocado/organizado por Administración Pública o Centro oficial",
+     "Materia: Conocimiento de técnicas de organización; Organizativas"
+    ],
+    "alertas": [
+     "Varias cifras de horas en el documento (14, 25); se toma 25"
+    ]
+   },
+   "v2_1_0": {
+    "propuesta": "VALORABLE",
+    "horas_computables": 25.0,
+    "tipo_entidad": "Administración Pública / Centro oficial",
+    "motivos": [
+     "25 h",
+     "Convocado/organizado por Administración Pública o Centro oficial",
+     "Materia: Conocimiento de técnicas de organización; Organizativas"
+    ],
+    "alertas": []
+   }
+  },
+  {
+   "id": "academia_menciona_ayto_benalmadena",
+   "texto": "ACADEMIA FORMATIVA SUR S.L.\nCERTIFICA que D. Juan Pérez García, empleado del Ayuntamiento de Benalmádena, ha realizado el curso \"Excel avanzado\" de 30 horas.",
+   "explicacion": "Que el aspirante sea empleado del Ayuntamiento no hace que el Ayuntamiento organice el curso: es una academia privada sin homologación.",
+   "v2_0_2": {
+    "propuesta": "VALORABLE",
+    "horas_computables": 30.0,
+    "tipo_entidad": "Ayuntamiento de Benalmádena",
+    "motivos": [
+     "30 h",
+     "Organizado/homologado por el Ayuntamiento de Benalmádena",
+     "Materia: Conocimientos digitales/informáticos"
+    ],
+    "alertas": []
+   },
+   "v2_1_0": {
+    "propuesta": "NO VALORABLE",
+    "horas_computables": 30.0,
+    "tipo_entidad": "Entidad privada",
+    "motivos": [
+     "Entidad privada sin homologación de Administración Pública"
+    ],
+    "alertas": []
+   }
+  },
+  {
+   "id": "academia_en_colaboracion",
+   "texto": "ACADEMIA FORMATIVA SUR S.L., en colaboración con el Ayuntamiento de Marbella, CERTIFICA que D. Juan Pérez García ha realizado el curso \"Excel avanzado\" de 30 horas.",
+   "explicacion": "Aprobado en la 2.1.0: «en colaboración con» no acredita convocatoria ni homologación; si lo expide una entidad privada se propone DUDOSO.",
+   "v2_0_2": {
+    "propuesta": "VALORABLE",
+    "horas_computables": 30.0,
+    "tipo_entidad": "Administración Pública / Centro oficial",
+    "motivos": [
+     "30 h",
+     "Convocado/organizado por Administración Pública o Centro oficial",
+     "Materia: Conocimientos digitales/informáticos"
+    ],
+    "alertas": []
+   },
+   "v2_1_0": {
+    "propuesta": "DUDOSO",
+    "horas_computables": 30.0,
+    "tipo_entidad": "Entidad privada a verificar",
+    "motivos": [
+     "Entidad privada en colaboración con una Administración: las bases exigen que el curso esté convocado u homologado por ella, verificar",
+     "30 h",
+     "Materia: Conocimientos digitales/informáticos"
+    ],
+    "alertas": []
+   }
+  },
+  {
+   "id": "ayuntamiento_en_colaboracion_con_academia",
+   "texto": "AYUNTAMIENTO DE MARBELLA, en colaboración con Academia Formativa Sur S.L., CERTIFICA que D. Juan Pérez García ha realizado el curso \"Excel avanzado\" de 30 horas.",
+   "explicacion": "Sin cambios: lo expide la Administración (la academia sólo colabora).",
+   "v2_0_2": {
+    "propuesta": "VALORABLE",
+    "horas_computables": 30.0,
+    "tipo_entidad": "Administración Pública / Centro oficial",
+    "motivos": [
+     "30 h",
+     "Convocado/organizado por Administración Pública o Centro oficial",
+     "Materia: Conocimientos digitales/informáticos"
+    ],
+    "alertas": []
+   },
+   "v2_1_0": {
+    "propuesta": "VALORABLE",
+    "horas_computables": 30.0,
+    "tipo_entidad": "Administración Pública / Centro oficial",
+    "motivos": [
+     "30 h",
+     "Convocado/organizado por Administración Pública o Centro oficial",
+     "Materia: Conocimientos digitales/informáticos"
+    ],
+    "alertas": []
+   }
+  },
+  {
+   "id": "minutos",
+   "texto": "DIPUTACIÓN DE MÁLAGA\nCertifica que Juan Pérez García ha realizado el webinar \"Igualdad de género\" con una duración de 90 minutos.",
+   "explicacion": "Aprobado en la 2.1.0: la duración en minutos se convierte a horas (90 min = 1,5 h) con aviso. Antes: «no consta la duración».",
+   "v2_0_2": {
+    "propuesta": "NO VALORABLE",
+    "horas_computables": 0.0,
+    "tipo_entidad": "Administración Pública / Centro oficial",
+    "motivos": [
+     "No consta la duración en horas"
+    ],
+    "alertas": []
+   },
+   "v2_1_0": {
+    "propuesta": "VALORABLE",
+    "horas_computables": 1.5,
+    "tipo_entidad": "Administración Pública / Centro oficial",
+    "motivos": [
+     "1,5 h",
+     "Convocado/organizado por Administración Pública o Centro oficial",
+     "Materia: Igualdad"
+    ],
+    "alertas": [
+     "Duración indicada en minutos (90 min = 1,5 h)"
+    ]
+   }
+  },
+  {
+   "id": "hora_y_minutos",
+   "texto": "DIPUTACIÓN DE MÁLAGA\nCertifica que Juan Pérez García ha realizado la jornada \"Igualdad de género\" con una duración de 1 hora y 30 minutos.",
+   "explicacion": "Se suman los minutos: 1,5 h (antes 1 h).",
+   "v2_0_2": {
+    "propuesta": "VALORABLE",
+    "horas_computables": 1.0,
+    "tipo_entidad": "Administración Pública / Centro oficial",
+    "motivos": [
+     "1 h",
+     "Convocado/organizado por Administración Pública o Centro oficial",
+     "Materia: Igualdad"
+    ],
+    "alertas": []
+   },
+   "v2_1_0": {
+    "propuesta": "VALORABLE",
+    "horas_computables": 1.5,
+    "tipo_entidad": "Administración Pública / Centro oficial",
+    "motivos": [
+     "1,5 h",
+     "Convocado/organizado por Administración Pública o Centro oficial",
+     "Materia: Igualdad"
+    ],
+    "alertas": []
+   }
+  },
+  {
+   "id": "ects_discrepancia",
+   "texto": "UNIVERSIDAD DE GRANADA\nCertifica que Juan Pérez García ha superado el curso \"Transparencia y gobierno abierto\" con 3 ECTS y 40 horas.",
+   "explicacion": "Aprobado en la 2.1.0: si los ECTS (75 h) no coinciden con las horas (40 h) se propone DUDOSO para que el tribunal confirme. Antes VALORABLE con sólo un aviso.",
+   "v2_0_2": {
+    "propuesta": "VALORABLE",
+    "horas_computables": 75.0,
+    "tipo_entidad": "Universidad",
+    "motivos": [
+     "75 h",
+     "Universidad con valoración en créditos ECTS",
+     "Materia: Gobierno Abierto"
+    ],
+    "alertas": [
+     "Discrepancia: 3 ECTS = 75 h frente a 40 h indicadas"
+    ]
+   },
+   "v2_1_0": {
+    "propuesta": "DUDOSO",
+    "horas_computables": 75.0,
+    "tipo_entidad": "Universidad",
+    "motivos": [
+     "Las horas indicadas no coinciden con los créditos ECTS: confirmar la duración computable",
+     "75 h",
+     "Universidad con valoración en créditos ECTS",
+     "Materia: Gobierno Abierto"
+    ],
+    "alertas": [
+     "Discrepancia: 3 ECTS = 75 h frente a 40 h indicadas"
+    ]
+   }
+  },
+  {
+   "id": "teoria_mas_practica",
+   "texto": "INSTITUTO ANDALUZ DE ADMINISTRACIÓN PÚBLICA\nCertifica que Juan Pérez García ha realizado el curso \"Protección de datos\" de 20 horas teóricas y 10 horas prácticas.",
+   "explicacion": "Aprobado en la 2.1.0: se suman las horas teóricas y prácticas (30 h) y se propone DUDOSO para confirmar el total. Antes 20 h VALORABLE.",
+   "v2_0_2": {
+    "propuesta": "VALORABLE",
+    "horas_computables": 20.0,
+    "tipo_entidad": "Administración Pública / Centro oficial",
+    "motivos": [
+     "20 h",
+     "Convocado/organizado por Administración Pública o Centro oficial",
+     "Materia: Conocimiento de la Organización Municipal"
+    ],
+    "alertas": [
+     "Varias cifras de horas en el documento (10, 20); se toma 20"
+    ]
+   },
+   "v2_1_0": {
+    "propuesta": "DUDOSO",
+    "horas_computables": 30.0,
+    "tipo_entidad": "Administración Pública / Centro oficial",
+    "motivos": [
+     "Duración obtenida sumando horas teóricas y prácticas: confirmar el total en el certificado",
+     "30 h",
+     "Convocado/organizado por Administración Pública o Centro oficial",
+     "Materia: Conocimiento de la Organización Municipal"
+    ],
+    "alertas": [
+     "Horas sumadas: 20 h teóricas o presenciales y 10 h prácticas o a distancia = 30 h"
+    ]
+   }
+  },
+  {
+   "id": "teoria_practica_con_total",
+   "texto": "INSTITUTO ANDALUZ DE ADMINISTRACIÓN PÚBLICA\nCertifica que Juan Pérez García ha realizado el curso \"Protección de datos\" con un total de 30 horas (20 horas teóricas y 10 horas prácticas).",
+   "explicacion": "Sin cambios: si consta el total, se toma el total.",
+   "v2_0_2": {
+    "propuesta": "VALORABLE",
+    "horas_computables": 30.0,
+    "tipo_entidad": "Administración Pública / Centro oficial",
+    "motivos": [
+     "30 h",
+     "Convocado/organizado por Administración Pública o Centro oficial",
+     "Materia: Conocimiento de la Organización Municipal"
+    ],
+    "alertas": [
+     "Varias cifras de horas en el documento (10, 20, 30); se toma 30"
+    ]
+   },
+   "v2_1_0": {
+    "propuesta": "VALORABLE",
+    "horas_computables": 30.0,
+    "tipo_entidad": "Administración Pública / Centro oficial",
+    "motivos": [
+     "30 h",
+     "Convocado/organizado por Administración Pública o Centro oficial",
+     "Materia: Conocimiento de la Organización Municipal"
+    ],
+    "alertas": [
+     "Varias cifras de horas en el documento (10, 20, 30); se toma 30"
+    ]
+   }
+  }
+ ]
+}
