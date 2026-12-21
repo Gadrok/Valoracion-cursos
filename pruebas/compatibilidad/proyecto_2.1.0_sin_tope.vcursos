@@ -1,0 +1,978 @@
+{
+ "version": 1,
+ "app": "2.1.0",
+ "config": {
+  "convocatoria": "Proceso ficticio de prueba",
+  "valor_hora": 0.01,
+  "tope": 0.0,
+  "horas_minimas": 10,
+  "separacion": "auto",
+  "forzar_ocr": false,
+  "claves_plaza": "",
+  "claves_excluir": "",
+  "carpeta_salida": "",
+  "comprobar_nombre": true
+ },
+ "aspirantes": [
+  {
+   "nombre": "Juan Pérez García",
+   "dni": "12345678Z",
+   "id": "f13ede7d1c",
+   "cursos": [
+    {
+     "archivo": "01_ayto_excel.pdf",
+     "ruta": "pruebas/datos/01_ayto_excel.pdf",
+     "paginas": "1",
+     "denominacion": "Excel avanzado para la gestión administrativa",
+     "entidad": "Ayuntamiento de Benalmádena",
+     "tipo_entidad": "Ayuntamiento de Benalmádena",
+     "horas": 20.0,
+     "ects": null,
+     "horas_computables": 20.0,
+     "materias": [
+      "Organizativas",
+      "Conocimientos digitales/informáticos",
+      "Conocimiento de la Organización Municipal"
+     ],
+     "claves": [
+      "administrativa",
+      "excel",
+      "gestion",
+      "gestion administrativa"
+     ],
+     "propuesta": "VALORABLE",
+     "decision": "NO VALORABLE",
+     "motivos": [
+      "20 h",
+      "Organizado/homologado por el Ayuntamiento de Benalmádena",
+      "Materia: Organizativas; Conocimientos digitales/informáticos; Conocimiento de la Organización Municipal"
+     ],
+     "alertas": [],
+     "observaciones": "No relacionado con la plaza (acuerdo del tribunal)",
+     "texto": "EXCMO. AYUNTAMIENTO DE BENALMÁDENA\r\nDelegación de Recursos Humanos\r\nD.ª María Jesús López Ruiz, Jefa de Sección de Formación, CERTIFICA:\r\nQue D. Juan Pérez García, con DNI 12345678Z, ha realizado el curso\r\n\"Excel avanzado para la gestión administrativa\"\r\ncon una duración de 20 horas lectivas,\r\ncelebrado del 3 al 14 de marzo de 2025, en modalidad presencial.\r\nBenalmádena, 20 de marzo de 2025",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": true,
+     "propuesta_base": "VALORABLE",
+     "id": "e7e83527dc"
+    },
+    {
+     "archivo": "02_iaap_igualdad.pdf",
+     "ruta": "pruebas/datos/02_iaap_igualdad.pdf",
+     "paginas": "1",
+     "denominacion": "Igualdad de género en la administración pública",
+     "entidad": "Junta de Andalucía",
+     "tipo_entidad": "Administración Pública / Centro oficial",
+     "horas": 40.0,
+     "ects": null,
+     "horas_computables": 40.0,
+     "materias": [
+      "Igualdad"
+     ],
+     "claves": [
+      "genero",
+      "igualdad"
+     ],
+     "propuesta": "VALORABLE",
+     "decision": "VALORABLE",
+     "motivos": [
+      "40 h",
+      "Convocado/organizado por Administración Pública o Centro oficial",
+      "Materia: Igualdad"
+     ],
+     "alertas": [],
+     "observaciones": "",
+     "texto": "JUNTA DE ANDALUCÍA\r\nInstituto Andaluz de Administración Pública\r\nDIPLOMA\r\nSe otorga a JUAN PÉREZ GARCÍA por haber superado la acción formativa\r\nIGUALDAD DE GÉNERO EN LA ADMINISTRACIÓN PÚBLICA\r\ncon una duración de cuarenta (40) horas, en modalidad teleformación.\r\nSevilla, 10 de junio de 2024",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "VALORABLE",
+     "id": "c0db2f1940"
+    },
+    {
+     "archivo": "03_ccoo_prl.pdf",
+     "ruta": "pruebas/datos/03_ccoo_prl.pdf",
+     "paginas": "1",
+     "denominacion": "Prevención de riesgos laborales: nivel básico",
+     "entidad": "CCOO",
+     "tipo_entidad": "Organización sindical (AFEDAP)",
+     "horas": 30.0,
+     "ects": null,
+     "horas_computables": 30.0,
+     "materias": [
+      "Seguridad y salud"
+     ],
+     "claves": [
+      "prevencion",
+      "prevencion de riesgos",
+      "riesgos",
+      "riesgos laborales"
+     ],
+     "propuesta": "VALORABLE",
+     "decision": "VALORABLE",
+     "motivos": [
+      "30 h",
+      "Organización sindical integrante del Acuerdo de Formación para el Empleo de las AAPP",
+      "Materia: Seguridad y salud"
+     ],
+     "alertas": [],
+     "observaciones": "",
+     "texto": "Federación de Servicios a la Ciudadanía de CCOO\r\nPlan de Formación para el Empleo - AFEDAP 2024\r\nCERTIFICADO DE APROVECHAMIENTO\r\nJuan Pérez García ha participado en el curso:\r\nPrevención de riesgos laborales: nivel básico\r\nDuración: 30 horas\r\nModalidad: online",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "VALORABLE",
+     "id": "b1bf01bde9"
+    },
+    {
+     "archivo": "04_uma_experto.pdf",
+     "ruta": "pruebas/datos/04_uma_experto.pdf",
+     "paginas": "1",
+     "denominacion": "Experto Universitario en Gestión Pública Local y Organización Municipal",
+     "entidad": "Universidad de Málaga",
+     "tipo_entidad": "Universidad",
+     "horas": null,
+     "ects": 15.0,
+     "horas_computables": 375.0,
+     "materias": [
+      "Conocimiento de la Organización Municipal",
+      "Organizativas",
+      "Conocimiento de técnicas de organización"
+     ],
+     "claves": [
+      "gestion",
+      "gestion publica",
+      "municipal",
+      "organizacion",
+      "organizacion municipal"
+     ],
+     "propuesta": "VALORABLE",
+     "decision": "VALORABLE",
+     "motivos": [
+      "15 ECTS x 25 = 375 h",
+      "Universidad con valoración en créditos ECTS",
+      "Materia: Conocimiento de la Organización Municipal; Organizativas; Conocimiento de técnicas de organización"
+     ],
+     "alertas": [],
+     "observaciones": "",
+     "texto": "UNIVERSIDAD DE MÁLAGA\r\nTítulo Propio\r\nCertifica que D. Juan Pérez García ha superado el\r\nExperto Universitario en Gestión Pública Local y Organización Municipal\r\ncon una carga lectiva de 15 créditos ECTS.\r\nMálaga, 30 de septiembre de 2023",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "VALORABLE",
+     "id": "745ee69a43"
+    },
+    {
+     "archivo": "05_academia_privada.pdf",
+     "ruta": "pruebas/datos/05_academia_privada.pdf",
+     "paginas": "1",
+     "denominacion": "Atención al cliente y calidad",
+     "entidad": "Academia",
+     "tipo_entidad": "Entidad privada",
+     "horas": 50.0,
+     "ects": null,
+     "horas_computables": 50.0,
+     "materias": [
+      "Habilidades sociales y comunicación oral/escrita",
+      "Enfoque a la Calidad"
+     ],
+     "claves": [
+      "atencion al cliente",
+      "calidad"
+     ],
+     "propuesta": "NO VALORABLE",
+     "decision": "NO VALORABLE",
+     "motivos": [
+      "Entidad privada sin homologación de Administración Pública"
+     ],
+     "alertas": [],
+     "observaciones": "",
+     "texto": "FORMACIÓN TOTAL ACADEMIA, S.L.\r\nDIPLOMA\r\nAcredita que Juan Pérez García ha realizado el curso de Atención al cliente y calidad\r\ncon un total de 50 horas.\r\nMadrid, 2022",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "NO VALORABLE",
+     "id": "c2edc0b0ea"
+    },
+    {
+     "archivo": "06_diputacion_sin_horas.pdf",
+     "ruta": "pruebas/datos/06_diputacion_sin_horas.pdf",
+     "paginas": "1",
+     "denominacion": "Liderazgo y motivación de equipos en la Administración Local",
+     "entidad": "Diputación Provincial de Málaga",
+     "tipo_entidad": "Administración Pública / Centro oficial",
+     "horas": null,
+     "ects": null,
+     "horas_computables": 0.0,
+     "materias": [
+      "Liderazgo y motivación de personas",
+      "Conocimiento de la Organización Municipal",
+      "Motivación laboral",
+      "Coordinación y trabajo en equipo"
+     ],
+     "claves": [
+      "administracion local",
+      "equipos",
+      "liderazgo",
+      "motivacion",
+      "motivacion de equipos"
+     ],
+     "propuesta": "NO VALORABLE",
+     "decision": "NO VALORABLE",
+     "motivos": [
+      "No consta la duración en horas"
+     ],
+     "alertas": [],
+     "observaciones": "",
+     "texto": "DIPUTACIÓN PROVINCIAL DE MÁLAGA\r\nCERTIFICA\r\nQue Juan Pérez García ha asistido a la jornada \"Liderazgo y motivación de equipos en la Administración Local\"\r\ncelebrada el día 5 de mayo de 2024, a las 10 horas, en el salón de actos.",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "NO VALORABLE",
+     "id": "3db6780027"
+    },
+    {
+     "archivo": "07_master_oficial.pdf",
+     "ruta": "pruebas/datos/07_master_oficial.pdf",
+     "paginas": "1",
+     "denominacion": "Máster Universitario en Derecho Administrativo",
+     "entidad": "Universidad de Granada",
+     "tipo_entidad": "Universidad",
+     "horas": null,
+     "ects": 60.0,
+     "horas_computables": 1500.0,
+     "materias": [
+      "Conocimiento de la Organización Municipal"
+     ],
+     "claves": [
+      "administrativo",
+      "derecho administrativo"
+     ],
+     "propuesta": "NO VALORABLE",
+     "decision": "NO VALORABLE",
+     "motivos": [
+      "Curso/estudios conducentes a titulación oficial (\"master universitario\")",
+      "Duración muy elevada: comprobar que no se trata de estudios oficiales o de un error de lectura"
+     ],
+     "alertas": [],
+     "observaciones": "",
+     "texto": "UNIVERSIDAD DE GRANADA\r\nCertifica que Juan Pérez García ha superado los estudios de\r\nMáster Universitario en Derecho Administrativo\r\ncon 60 créditos ECTS.\r\nTítulo oficial.",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "NO VALORABLE",
+     "id": "64d70b71a9"
+    }
+   ]
+  },
+  {
+   "nombre": "Ana Alemán Francés",
+   "dni": "12345678Z",
+   "id": "d8eacee791",
+   "cursos": [
+    {
+     "archivo": "08_ayto_cocina.pdf",
+     "ruta": "pruebas/datos/08_ayto_cocina.pdf",
+     "paginas": "1",
+     "denominacion": "Taller de cocina mediterránea",
+     "entidad": "Ayuntamiento de Torremolinos",
+     "tipo_entidad": "Administración Pública / Centro oficial",
+     "horas": 12.0,
+     "ects": null,
+     "horas_computables": 12.0,
+     "materias": [],
+     "claves": [],
+     "propuesta": "DUDOSO",
+     "decision": "DUDOSO",
+     "motivos": [
+      "Relación con la plaza no acreditada automáticamente: revisar contenido",
+      "12 h",
+      "Convocado/organizado por Administración Pública o Centro oficial"
+     ],
+     "alertas": [
+      "No se localiza el nombre del aspirante en el certificado"
+     ],
+     "observaciones": "",
+     "texto": "AYUNTAMIENTO DE TORREMOLINOS\r\nCERTIFICA que Juan Pérez García ha realizado el\r\nTaller de cocina mediterránea\r\nde 12 horas de duración.",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "DUDOSO",
+     "id": "02fc30a255"
+    },
+    {
+     "archivo": "09_cgt_comunicacion.pdf",
+     "ruta": "pruebas/datos/09_cgt_comunicacion.pdf",
+     "paginas": "1",
+     "denominacion": "Comunicación eficaz y habilidades sociales",
+     "entidad": "Confederación General del Trabajo",
+     "tipo_entidad": "Sindicato no AFEDAP / a verificar",
+     "horas": 37.5,
+     "ects": null,
+     "horas_computables": 37.5,
+     "materias": [
+      "Habilidades sociales y comunicación oral/escrita"
+     ],
+     "claves": [
+      "comunicacion",
+      "habilidades sociales"
+     ],
+     "propuesta": "DUDOSO",
+     "decision": "VALORABLE",
+     "motivos": [
+      "Organización sindical no identificada entre las integrantes del AFEDAP (CCOO, UGT, CSIF, CIG, ELA)",
+      "37,5 h",
+      "Materia: Habilidades sociales y comunicación oral/escrita"
+     ],
+     "alertas": [
+      "No se localiza el nombre del aspirante en el certificado"
+     ],
+     "observaciones": "",
+     "texto": "Confederación General del Trabajo (CGT)\r\nCERTIFICADO\r\nJuan Pérez García ha realizado el curso de Comunicación eficaz y habilidades sociales\r\nDuración: 20 horas.",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": true,
+     "decision_manual": true,
+     "propuesta_base": "DUDOSO",
+     "id": "6c02dfbdb0"
+    },
+    {
+     "archivo": "10_escaneado.jpg",
+     "ruta": "pruebas/datos/10_escaneado.jpg",
+     "paginas": "1",
+     "denominacion": "Atencion a la ciudadania y lenguaje claro",
+     "entidad": "Ayuntamiento de Benalmádena",
+     "tipo_entidad": "Ayuntamiento de Benalmádena",
+     "horas": 25.0,
+     "ects": null,
+     "horas_computables": 25.0,
+     "materias": [
+      "Habilidades sociales y comunicación oral/escrita",
+      "Conocimiento de la Organización Municipal"
+     ],
+     "claves": [
+      "atencion a la ciudadania",
+      "ciudadania",
+      "lenguaje claro"
+     ],
+     "propuesta": "VALORABLE",
+     "decision": "VALORABLE",
+     "motivos": [
+      "25 h",
+      "Organizado/homologado por el Ayuntamiento de Benalmádena",
+      "Materia: Habilidades sociales y comunicación oral/escrita; Conocimiento de la Organización Municipal"
+     ],
+     "alertas": [
+      "Documento escaneado leído por OCR: revisar cifras",
+      "No se localiza el nombre del aspirante en el certificado"
+     ],
+     "observaciones": "",
+     "texto": "AYUNTAMIENTO DE BENALMADENA\n\nCERTIFICA\nQue Juan Perez Garcia ha realizado el curso\n\"Atencion a la ciudadania y lenguaje claro\"\n\ncon una duracion de 25 horas.\n",
+     "ocr": true,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "VALORABLE",
+     "id": "576833ef9f"
+    },
+    {
+     "archivo": "11_fecha_trampa.pdf",
+     "ruta": "pruebas/datos/11_fecha_trampa.pdf",
+     "paginas": "1",
+     "denominacion": "Gestión del tiempo y organización del trabajo",
+     "entidad": "Federación Española de Municipios y Provincias",
+     "tipo_entidad": "Administración Pública / Centro oficial",
+     "horas": 5.0,
+     "ects": null,
+     "horas_computables": 5.0,
+     "materias": [
+      "Conocimiento de técnicas de organización",
+      "Organizativas"
+     ],
+     "claves": [
+      "gestion",
+      "gestion del tiempo",
+      "organizacion",
+      "organizacion del trabajo"
+     ],
+     "propuesta": "NO VALORABLE",
+     "decision": "NO VALORABLE",
+     "motivos": [
+      "Duración inferior al mínimo exigido (10 h)"
+     ],
+     "alertas": [
+      "No se localiza el nombre del aspirante en el certificado"
+     ],
+     "observaciones": "",
+     "texto": "Federación Española de Municipios y Provincias (FEMP)\r\nCertifica que Juan Pérez García ha asistido al seminario\r\n«Gestión del tiempo y organización del trabajo»\r\ncelebrado el 3 de marzo de 2024 a las 9.30 h, con una duración de 5 horas.",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "NO VALORABLE",
+     "id": "26d0fb29b5"
+    },
+    {
+     "archivo": "12_ects_creditos.pdf",
+     "ruta": "pruebas/datos/12_ects_creditos.pdf",
+     "paginas": "1",
+     "denominacion": "Inteligencia artificial en la administración",
+     "entidad": "Universidad Internacional de Andalucía",
+     "tipo_entidad": "Universidad",
+     "horas": null,
+     "ects": null,
+     "horas_computables": 0.0,
+     "materias": [
+      "Conocimientos digitales/informáticos"
+     ],
+     "claves": [
+      "inteligencia artificial"
+     ],
+     "propuesta": "DUDOSO",
+     "decision": "DUDOSO",
+     "motivos": [
+      "Consta 2 créditos sin indicar ECTS: verificar equivalencia en horas",
+      "Curso universitario sin créditos ECTS: valorable sólo si la universidad es pública (centro oficial)",
+      "Materia: Conocimientos digitales/informáticos"
+     ],
+     "alertas": [
+      "No se localiza el nombre del aspirante en el certificado"
+     ],
+     "observaciones": "",
+     "texto": "Universidad Internacional de Andalucía\r\nCertifica que Juan Pérez García ha completado el curso de verano\r\nInteligencia artificial en la administración\r\ncon 2 créditos.",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "DUDOSO",
+     "id": "7af215494f"
+    },
+    {
+     "archivo": "13_varios_certificados.pdf",
+     "ruta": "pruebas/datos/13_varios_certificados.pdf",
+     "paginas": "1",
+     "denominacion": "Trabajo en equipo y coordinación",
+     "entidad": "Ayuntamiento de Marbella",
+     "tipo_entidad": "Administración Pública / Centro oficial",
+     "horas": 15.0,
+     "ects": null,
+     "horas_computables": 15.0,
+     "materias": [
+      "Coordinación y trabajo en equipo"
+     ],
+     "claves": [
+      "coordinacion",
+      "equipo",
+      "trabajo en equipo"
+     ],
+     "propuesta": "VALORABLE",
+     "decision": "VALORABLE",
+     "motivos": [
+      "15 h",
+      "Convocado/organizado por Administración Pública o Centro oficial",
+      "Materia: Coordinación y trabajo en equipo"
+     ],
+     "alertas": [
+      "No se localiza el nombre del aspirante en el certificado"
+     ],
+     "observaciones": "",
+     "texto": "AYUNTAMIENTO DE MARBELLA\r\nCERTIFICA que Juan Pérez García ha realizado el curso\r\n\"Trabajo en equipo y coordinación\"\r\ncon una duración de 15 horas.",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "VALORABLE",
+     "id": "f13da59ddc"
+    },
+    {
+     "archivo": "13_varios_certificados.pdf",
+     "ruta": "pruebas/datos/13_varios_certificados.pdf",
+     "paginas": "2-3",
+     "denominacion": "Protección de datos en las entidades locales",
+     "entidad": "Instituto Nacional de Administración Pública",
+     "tipo_entidad": "Administración Pública / Centro oficial",
+     "horas": 25.0,
+     "ects": null,
+     "horas_computables": 25.0,
+     "materias": [
+      "Conocimiento de la Organización Municipal"
+     ],
+     "claves": [
+      "entidades locales",
+      "lopdgdd",
+      "proteccion de datos",
+      "rgpd"
+     ],
+     "propuesta": "VALORABLE",
+     "decision": "VALORABLE",
+     "motivos": [
+      "25 h",
+      "Convocado/organizado por Administración Pública o Centro oficial",
+      "Materia: Conocimiento de la Organización Municipal"
+     ],
+     "alertas": [
+      "Varias cifras de horas en el documento (5, 10, 25); se toma 25",
+      "No se localiza el nombre del aspirante en el certificado"
+     ],
+     "observaciones": "",
+     "texto": "INSTITUTO NACIONAL DE ADMINISTRACIÓN PÚBLICA (INAP)\r\nDIPLOMA\r\nJuan Pérez García ha superado el curso \"Protección de datos en las entidades locales\"\r\ncon una duración total de 25 horas.\nCONTENIDOS\r\nMódulo 1. RGPD (10 horas)\r\nMódulo 2. LOPDGDD (10 horas)\r\nMódulo 3. Casos prácticos (5 horas)",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "VALORABLE",
+     "id": "da2156b2cb"
+    },
+    {
+     "archivo": "13_varios_certificados.pdf",
+     "ruta": "pruebas/datos/13_varios_certificados.pdf",
+     "paginas": "4",
+     "denominacion": "Primeros auxilios y uso del desfibrilador",
+     "entidad": "UGT Servicios Públicos - IFES",
+     "tipo_entidad": "Organización sindical (AFEDAP)",
+     "horas": 10.0,
+     "ects": null,
+     "horas_computables": 10.0,
+     "materias": [
+      "Seguridad y salud"
+     ],
+     "claves": [
+      "desfibrilador",
+      "primeros auxilios"
+     ],
+     "propuesta": "VALORABLE",
+     "decision": "VALORABLE",
+     "motivos": [
+      "10 h",
+      "Organización sindical integrante del Acuerdo de Formación para el Empleo de las AAPP",
+      "Materia: Seguridad y salud"
+     ],
+     "alertas": [
+      "No se localiza el nombre del aspirante en el certificado"
+     ],
+     "observaciones": "",
+     "texto": "UGT Servicios Públicos - IFES\r\nCERTIFICADO\r\nJuan Pérez García ha realizado el curso\r\n\"Primeros auxilios y uso del desfibrilador\"\r\nDuración: 10 horas",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "VALORABLE",
+     "id": "6769407043"
+    },
+    {
+     "archivo": "20_escaneado_dos_certificados.pdf",
+     "ruta": "pruebas/datos/20_escaneado_dos_certificados.pdf",
+     "paginas": "1",
+     "denominacion": "Gestion de conflictos y mediacion",
+     "entidad": "Diputacion Provincial de Malaga",
+     "tipo_entidad": "Administración Pública / Centro oficial",
+     "horas": 30.0,
+     "ects": null,
+     "horas_computables": 30.0,
+     "materias": [
+      "Detectar y resolver problemas",
+      "Organizativas"
+     ],
+     "claves": [
+      "conflictos",
+      "gestion",
+      "gestion de conflictos",
+      "mediacion"
+     ],
+     "propuesta": "VALORABLE",
+     "decision": "VALORABLE",
+     "motivos": [
+      "30 h",
+      "Convocado/organizado por Administración Pública o Centro oficial",
+      "Materia: Detectar y resolver problemas; Organizativas"
+     ],
+     "alertas": [
+      "Documento escaneado leído por OCR: revisar cifras",
+      "No se localiza el nombre del aspirante en el certificado"
+     ],
+     "observaciones": "",
+     "texto": "DIPUTACION PROVINCIAL DE MALAGA\n\nCERTIFICA\n\nQue D. Juan Perez Garcia ha realizado el curso\n\"Gestion de conflictos y mediacion\"\ncon una duracion de 30 horas,\n\ncelebrado en Malaga en 2023.\n",
+     "ocr": true,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "VALORABLE",
+     "id": "5fc91213e2"
+    },
+    {
+     "archivo": "20_escaneado_dos_certificados.pdf",
+     "ruta": "pruebas/datos/20_escaneado_dos_certificados.pdf",
+     "paginas": "2",
+     "denominacion": "Administracion electronica y sede electronica",
+     "entidad": "Instituto Andaluz de Administracion Publica",
+     "tipo_entidad": "Administración Pública / Centro oficial",
+     "horas": 20.0,
+     "ects": null,
+     "horas_computables": 20.0,
+     "materias": [
+      "Conocimientos digitales/informáticos"
+     ],
+     "claves": [
+      "administracion electronica"
+     ],
+     "propuesta": "VALORABLE",
+     "decision": "VALORABLE",
+     "motivos": [
+      "20 h",
+      "Convocado/organizado por Administración Pública o Centro oficial",
+      "Materia: Conocimientos digitales/informáticos"
+     ],
+     "alertas": [
+      "Documento escaneado leído por OCR: revisar cifras",
+      "No se localiza el nombre del aspirante en el certificado"
+     ],
+     "observaciones": "",
+     "texto": "INSTITUTO ANDALUZ DE ADMINISTRACION PUBLICA\n\nDIPLOMA\n\nJuan Perez Garcia ha superado el curso\n\"Administracion electronica y sede electronica\"\n\ncon una duracion de 20 horas.\n",
+     "ocr": true,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "VALORABLE",
+     "id": "e210d6fe4d"
+    },
+    {
+     "archivo": "(manual)",
+     "ruta": "",
+     "paginas": "",
+     "denominacion": "Curso manual ficticio",
+     "entidad": "Diputación ficticia",
+     "tipo_entidad": "",
+     "horas": 12.25,
+     "ects": null,
+     "horas_computables": 12.25,
+     "materias": [],
+     "claves": [],
+     "propuesta": "VALORABLE",
+     "decision": "VALORABLE",
+     "motivos": [],
+     "alertas": [],
+     "observaciones": "Añadido a mano",
+     "texto": "",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": true,
+     "editado": false,
+     "decision_manual": true,
+     "propuesta_base": "",
+     "id": "0b91da6bd2"
+    }
+   ]
+  },
+  {
+   "nombre": "Persona Ficticia Tercera",
+   "dni": "12345678Z",
+   "id": "3f7f30ccd9",
+   "cursos": [
+    {
+     "archivo": "21_copia_autentica_csv.pdf",
+     "ruta": "pruebas/datos/21_copia_autentica_csv.pdf",
+     "paginas": "1",
+     "denominacion": "Nominas y seguros sociales",
+     "entidad": "Colegio Oficial de Graduados Sociales de Malaga",
+     "tipo_entidad": "Colegio Profesional",
+     "horas": 40.0,
+     "ects": null,
+     "horas_computables": 40.0,
+     "materias": [
+      "Conocimiento de la Organización Municipal"
+     ],
+     "claves": [
+      "nominas"
+     ],
+     "propuesta": "VALORABLE",
+     "decision": "DUDOSO",
+     "motivos": [
+      "40 h",
+      "Colegio Profesional",
+      "Materia: Conocimiento de la Organización Municipal"
+     ],
+     "alertas": [
+      "Documento escaneado leído por OCR: revisar cifras",
+      "No se localiza el nombre del aspirante en el certificado"
+     ],
+     "observaciones": "",
+     "texto": "CSV: 7XK2-99PL-QW31-ZZ04 Firmado electrónicamente por: Secretaría General Fecha: 12/02/2025 Página 1/1 Sede electrónica de la entidad https://sede.ejemplo.es\r\nEste documento es copia auténtica. Puede verificarse en la sede electrónica mediante el Código Seguro de Verificación.\nCOLEGIO OFICIAL DE GRADUADOS SOCIALES DE MALAGA\n\nCERTIFICADO\n\nJuan Perez Garcia ha realizado el curso\n” 5 5 \"\nNominas y seguros sociales\n\ncon una duracion de 40 horas.\n\nCSV: 7XK2-99PL-QW31-ZZ04 Firmado electrónicamente por: Secretaría General Fecha: 12/02/2025 Página 1/1 Sede electrónica de la entidad https://sede.ejemplo.es\nEste documento es copia auténtica. Puede verificarse en la sede electrónica mediante el Código Seguro de Verificación.\n",
+     "ocr": true,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": true,
+     "propuesta_base": "VALORABLE",
+     "id": "ae3fb64379"
+    },
+    {
+     "archivo": "22_escaneado_girado.pdf",
+     "ruta": "pruebas/datos/22_escaneado_girado.pdf",
+     "paginas": "1",
+     "denominacion": "Prevencion de riesgos laborales en oficinas",
+     "entidad": "Ayuntamiento de Benalmádena",
+     "tipo_entidad": "Ayuntamiento de Benalmádena",
+     "horas": 10.0,
+     "ects": null,
+     "horas_computables": 10.0,
+     "materias": [
+      "Seguridad y salud"
+     ],
+     "claves": [
+      "prevencion",
+      "prevencion de riesgos",
+      "riesgos",
+      "riesgos laborales"
+     ],
+     "propuesta": "VALORABLE",
+     "decision": "VALORABLE",
+     "motivos": [
+      "10 h",
+      "Organizado/homologado por el Ayuntamiento de Benalmádena",
+      "Materia: Seguridad y salud"
+     ],
+     "alertas": [
+      "Documento escaneado leído por OCR: revisar cifras",
+      "No se localiza el nombre del aspirante en el certificado"
+     ],
+     "observaciones": "",
+     "texto": "AYUNTAMIENTO DE BENALMADENA\n\nCERTIFICA\n\nQue Juan Perez Garcia ha realizado el curso\n\"Prevencion de riesgos laborales en oficinas\"\n\ncon una duracion de 10 horas.\n",
+     "ocr": true,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "VALORABLE",
+     "id": "89bc8e7376"
+    },
+    {
+     "archivo": "23_ilegible.pdf",
+     "ruta": "pruebas/datos/23_ilegible.pdf",
+     "paginas": "1",
+     "denominacion": "23_ilegible",
+     "entidad": "",
+     "tipo_entidad": "No identificada",
+     "horas": null,
+     "ects": null,
+     "horas_computables": 0.0,
+     "materias": [],
+     "claves": [],
+     "propuesta": "DUDOSO",
+     "decision": "DUDOSO",
+     "motivos": [
+      "Documento escaneado ilegible o de baja calidad: revisar manualmente",
+      "No se identifica entidad organizadora u homologadora reconocida",
+      "Relación con la plaza no acreditada automáticamente: revisar contenido"
+     ],
+     "alertas": [],
+     "observaciones": "",
+     "texto": "",
+     "ocr": false,
+     "lectura_baja": true,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "DUDOSO",
+     "id": "426372c0bd"
+    },
+    {
+     "archivo": "30_ingles.pdf",
+     "ruta": "pruebas/datos/30_ingles.pdf",
+     "paginas": "1",
+     "denominacion": "Inglés para la atención al público. Nivel B1",
+     "entidad": "Junta de Andalucía",
+     "tipo_entidad": "Administración Pública / Centro oficial",
+     "horas": 60.0,
+     "ects": null,
+     "horas_computables": 60.0,
+     "materias": [
+      "Idiomas",
+      "Habilidades sociales y comunicación oral/escrita"
+     ],
+     "claves": [
+      "atencion al publico",
+      "b1",
+      "ingles",
+      "ingles para",
+      "publico"
+     ],
+     "propuesta": "VALORABLE",
+     "decision": "VALORABLE",
+     "motivos": [
+      "60 h",
+      "Convocado/organizado por Administración Pública o Centro oficial",
+      "Materia: Idiomas; Habilidades sociales y comunicación oral/escrita"
+     ],
+     "alertas": [
+      "No se localiza el nombre del aspirante en el certificado"
+     ],
+     "observaciones": "",
+     "texto": "JUNTA DE ANDALUCÍA\r\nInstituto Andaluz de Administración Pública\r\nCERTIFICA que Ana Alemán Francés ha superado el curso\r\n\"Inglés para la atención al público. Nivel B1\"\r\ncon una duración de 60 horas.",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "VALORABLE",
+     "id": "5623338179"
+    },
+    {
+     "archivo": "31_gobierno_abierto.pdf",
+     "ruta": "pruebas/datos/31_gobierno_abierto.pdf",
+     "paginas": "1",
+     "denominacion": "Transparencia, acceso a la información pública y datos abiertos",
+     "entidad": "FEMP",
+     "tipo_entidad": "Administración Pública / Centro oficial",
+     "horas": 25.0,
+     "ects": null,
+     "horas_computables": 25.0,
+     "materias": [
+      "Gobierno Abierto",
+      "Conocimiento de la Organización Municipal"
+     ],
+     "claves": [
+      "acceso a la informacion publica",
+      "datos abiertos",
+      "entidades locales",
+      "participacion",
+      "participacion ciudadana",
+      "transparencia"
+     ],
+     "propuesta": "VALORABLE",
+     "decision": "VALORABLE",
+     "motivos": [
+      "25 h",
+      "Convocado/organizado por Administración Pública o Centro oficial",
+      "Materia: Gobierno Abierto; Conocimiento de la Organización Municipal"
+     ],
+     "alertas": [
+      "No se localiza el nombre del aspirante en el certificado"
+     ],
+     "observaciones": "",
+     "texto": "FEMP\r\nRed de Entidades Locales por la Transparencia y Participación Ciudadana\r\nCERTIFICADO\r\nAna Alemán Francés ha realizado el curso\r\n\"Transparencia, acceso a la información pública y datos abiertos\"\r\nDuración: 25 horas",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "VALORABLE",
+     "id": "2833abb052"
+    },
+    {
+     "archivo": "32_orientacion.pdf",
+     "ruta": "pruebas/datos/32_orientacion.pdf",
+     "paginas": "1",
+     "denominacion": "Técnicas de orientación laboral e inserción",
+     "entidad": "Servicio Andaluz de Empleo",
+     "tipo_entidad": "Administración Pública / Centro oficial",
+     "horas": 30.0,
+     "ects": null,
+     "horas_computables": 30.0,
+     "materias": [],
+     "claves": [],
+     "propuesta": "DUDOSO",
+     "decision": "DUDOSO",
+     "motivos": [
+      "Relación con la plaza no acreditada automáticamente: revisar contenido",
+      "30 h",
+      "Convocado/organizado por Administración Pública o Centro oficial"
+     ],
+     "alertas": [
+      "No se localiza el nombre del aspirante en el certificado"
+     ],
+     "observaciones": "",
+     "texto": "SERVICIO ANDALUZ DE EMPLEO\r\nCERTIFICA que Ana Alemán Francés ha realizado el curso\r\n\"Técnicas de orientación laboral e inserción\"\r\ncon una duración de 30 horas.",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "DUDOSO",
+     "id": "2ba1276f94"
+    },
+    {
+     "archivo": "33_creacion_empresas.pdf",
+     "ruta": "pruebas/datos/33_creacion_empresas.pdf",
+     "paginas": "1",
+     "denominacion": "Asesoramiento para la creación de empresas",
+     "entidad": "Diputación Provincial de Málaga",
+     "tipo_entidad": "Administración Pública / Centro oficial",
+     "horas": 20.0,
+     "ects": null,
+     "horas_computables": 20.0,
+     "materias": [],
+     "claves": [],
+     "propuesta": "DUDOSO",
+     "decision": "DUDOSO",
+     "motivos": [
+      "Relación con la plaza no acreditada automáticamente: revisar contenido",
+      "20 h",
+      "Convocado/organizado por Administración Pública o Centro oficial"
+     ],
+     "alertas": [
+      "No se localiza el nombre del aspirante en el certificado"
+     ],
+     "observaciones": "",
+     "texto": "DIPUTACIÓN PROVINCIAL DE MÁLAGA\r\nCERTIFICA que Ana Alemán Francés ha realizado el curso\r\n\"Asesoramiento para la creación de empresas\"\r\ncon una duración de 20 horas.",
+     "ocr": false,
+     "lectura_baja": false,
+     "ruta_extracto": "",
+     "manual": false,
+     "editado": false,
+     "decision_manual": false,
+     "propuesta_base": "DUDOSO",
+     "id": "5f4764c3a7"
+    }
+   ]
+  }
+ ]
+}

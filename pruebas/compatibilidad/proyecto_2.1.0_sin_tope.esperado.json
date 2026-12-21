@@ -1,0 +1,247 @@
+{
+ "app": "2.1.0",
+ "aspirantes": [
+  {
+   "nombre": "Juan Pérez García",
+   "totales": {
+    "n": 7,
+    "valorables": 3,
+    "no": 4,
+    "dudosos": 0,
+    "horas": 445.0,
+    "bruto": 4.45,
+    "final": 4.45
+   },
+   "cursos": [
+    {
+     "id": "e7e83527dc",
+     "decision": "NO VALORABLE",
+     "propuesta": "VALORABLE",
+     "horas_computables": 20.0,
+     "puntos": 0.0,
+     "observaciones": "No relacionado con la plaza (acuerdo del tribunal)"
+    },
+    {
+     "id": "c0db2f1940",
+     "decision": "VALORABLE",
+     "propuesta": "VALORABLE",
+     "horas_computables": 40.0,
+     "puntos": 0.4,
+     "observaciones": ""
+    },
+    {
+     "id": "b1bf01bde9",
+     "decision": "VALORABLE",
+     "propuesta": "VALORABLE",
+     "horas_computables": 30.0,
+     "puntos": 0.3,
+     "observaciones": ""
+    },
+    {
+     "id": "745ee69a43",
+     "decision": "VALORABLE",
+     "propuesta": "VALORABLE",
+     "horas_computables": 375.0,
+     "puntos": 3.75,
+     "observaciones": ""
+    },
+    {
+     "id": "c2edc0b0ea",
+     "decision": "NO VALORABLE",
+     "propuesta": "NO VALORABLE",
+     "horas_computables": 50.0,
+     "puntos": 0.0,
+     "observaciones": ""
+    },
+    {
+     "id": "3db6780027",
+     "decision": "NO VALORABLE",
+     "propuesta": "NO VALORABLE",
+     "horas_computables": 0.0,
+     "puntos": 0.0,
+     "observaciones": ""
+    },
+    {
+     "id": "64d70b71a9",
+     "decision": "NO VALORABLE",
+     "propuesta": "NO VALORABLE",
+     "horas_computables": 1500.0,
+     "puntos": 0.0,
+     "observaciones": ""
+    }
+   ]
+  },
+  {
+   "nombre": "Ana Alemán Francés",
+   "totales": {
+    "n": 11,
+    "valorables": 8,
+    "no": 1,
+    "dudosos": 2,
+    "horas": 174.75,
+    "bruto": 1.7475,
+    "final": 1.7475
+   },
+   "cursos": [
+    {
+     "id": "02fc30a255",
+     "decision": "DUDOSO",
+     "propuesta": "DUDOSO",
+     "horas_computables": 12.0,
+     "puntos": 0.0,
+     "observaciones": ""
+    },
+    {
+     "id": "6c02dfbdb0",
+     "decision": "VALORABLE",
+     "propuesta": "DUDOSO",
+     "horas_computables": 37.5,
+     "puntos": 0.375,
+     "observaciones": ""
+    },
+    {
+     "id": "576833ef9f",
+     "decision": "VALORABLE",
+     "propuesta": "VALORABLE",
+     "horas_computables": 25.0,
+     "puntos": 0.25,
+     "observaciones": ""
+    },
+    {
+     "id": "26d0fb29b5",
+     "decision": "NO VALORABLE",
+     "propuesta": "NO VALORABLE",
+     "horas_computables": 5.0,
+     "puntos": 0.0,
+     "observaciones": ""
+    },
+    {
+     "id": "7af215494f",
+     "decision": "DUDOSO",
+     "propuesta": "DUDOSO",
+     "horas_computables": 0.0,
+     "puntos": 0.0,
+     "observaciones": ""
+    },
+    {
+     "id": "f13da59ddc",
+     "decision": "VALORABLE",
+     "propuesta": "VALORABLE",
+     "horas_computables": 15.0,
+     "puntos": 0.15,
+     "observaciones": ""
+    },
+    {
+     "id": "da2156b2cb",
+     "decision": "VALORABLE",
+     "propuesta": "VALORABLE",
+     "horas_computables": 25.0,
+     "puntos": 0.25,
+     "observaciones": ""
+    },
+    {
+     "id": "6769407043",
+     "decision": "VALORABLE",
+     "propuesta": "VALORABLE",
+     "horas_computables": 10.0,
+     "puntos": 0.1,
+     "observaciones": ""
+    },
+    {
+     "id": "5fc91213e2",
+     "decision": "VALORABLE",
+     "propuesta": "VALORABLE",
+     "horas_computables": 30.0,
+     "puntos": 0.3,
+     "observaciones": ""
+    },
+    {
+     "id": "e210d6fe4d",
+     "decision": "VALORABLE",
+     "propuesta": "VALORABLE",
+     "horas_computables": 20.0,
+     "puntos": 0.2,
+     "observaciones": ""
+    },
+    {
+     "id": "0b91da6bd2",
+     "decision": "VALORABLE",
+     "propuesta": "VALORABLE",
+     "horas_computables": 12.25,
+     "puntos": 0.1225,
+     "observaciones": "Añadido a mano"
+    }
+   ]
+  },
+  {
+   "nombre": "Persona Ficticia Tercera",
+   "totales": {
+    "n": 7,
+    "valorables": 3,
+    "no": 0,
+    "dudosos": 4,
+    "horas": 95.0,
+    "bruto": 0.95,
+    "final": 0.95
+   },
+   "cursos": [
+    {
+     "id": "ae3fb64379",
+     "decision": "DUDOSO",
+     "propuesta": "VALORABLE",
+     "horas_computables": 40.0,
+     "puntos": 0.0,
+     "observaciones": ""
+    },
+    {
+     "id": "89bc8e7376",
+     "decision": "VALORABLE",
+     "propuesta": "VALORABLE",
+     "horas_computables": 10.0,
+     "puntos": 0.1,
+     "observaciones": ""
+    },
+    {
+     "id": "426372c0bd",
+     "decision": "DUDOSO",
+     "propuesta": "DUDOSO",
+     "horas_computables": 0.0,
+     "puntos": 0.0,
+     "observaciones": ""
+    },
+    {
+     "id": "5623338179",
+     "decision": "VALORABLE",
+     "propuesta": "VALORABLE",
+     "horas_computables": 60.0,
+     "puntos": 0.6,
+     "observaciones": ""
+    },
+    {
+     "id": "2833abb052",
+     "decision": "VALORABLE",
+     "propuesta": "VALORABLE",
+     "horas_computables": 25.0,
+     "puntos": 0.25,
+     "observaciones": ""
+    },
+    {
+     "id": "2ba1276f94",
+     "decision": "DUDOSO",
+     "propuesta": "DUDOSO",
+     "horas_computables": 30.0,
+     "puntos": 0.0,
+     "observaciones": ""
+    },
+    {
+     "id": "5f4764c3a7",
+     "decision": "DUDOSO",
+     "propuesta": "DUDOSO",
+     "horas_computables": 20.0,
+     "puntos": 0.0,
+     "observaciones": ""
+    }
+   ]
+  }
+ ]
+}
