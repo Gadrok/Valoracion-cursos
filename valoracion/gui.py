@@ -28,6 +28,8 @@ from PySide6.QtWidgets import (
 
 from . import __version__, motor
 lazy from . import excel  # openpyxl (≈110 ms) sólo se carga al exportar el primer Excel
+lazy from . import proyecto, valorar
+lazy from .baremo import modelo as bm, plantillas
 from .motor import VALORABLE, NO_VALORABLE, DUDOSO, ESTADOS, Aspirante, Config, Curso
 
 APP_NOMBRE = "Valoración de Cursos"
@@ -351,6 +353,8 @@ class Ventana(QMainWindow):
         self.aspirantes: list[Aspirante] = []
         self.actual: Aspirante | None = None
         self.ruta_proyecto = ""
+        self._baremo = None          # baremo del proceso (se crea al necesitarlo, para no retrasar el arranque)
+        self._extra_proyecto = {}    # datos del archivo que se conservan tal cual (conversión desde la 2.1.0)
         self._bloqueo = False
         self.trabajador = None
         self._cerrar_tras_lectura = False
@@ -828,7 +832,7 @@ class Ventana(QMainWindow):
             self.lb_tot.setText("Sin aspirante seleccionado")
 
     def _texto_item(self, n, a):
-        t = motor.totales(a.cursos, self.cfg)
+        t = self._totales(a.cursos)
         txt = f"{n}. {a.nombre.strip() or '(sin nombre)'}\n    {fmt(t['final'], 4)} pts · {t['n']} cursos"
         if t["dudosos"]:
             txt += f"\n    {t['dudosos']} por revisar"
@@ -847,7 +851,7 @@ class Ventana(QMainWindow):
         self._pintar_global()
 
     def _pintar_global(self):
-        tot_d = sum(motor.totales(a.cursos, self.cfg)["dudosos"] for a in self.aspirantes)
+        tot_d = sum(self._totales(a.cursos)["dudosos"] for a in self.aspirantes)
         n = len(self.aspirantes)
         self.lb_global.setText(f"{n} {'aspirante' if n == 1 else 'aspirantes'} · {tot_d} por revisar")
 
@@ -991,7 +995,7 @@ class Ventana(QMainWindow):
             self._pintar_tabla()
         self._pintar_lista(mantener=True)
         self._programar_guardado()
-        t = motor.totales(cursos, self.cfg)
+        t = self._totales(cursos)
         msg = (f"Leídos {len(cursos)} cursos: {t['valorables']} valorables, "
                f"{t['dudosos']} dudosos, {t['no']} no valorables.")
         if a_medias:
@@ -1195,8 +1199,8 @@ class Ventana(QMainWindow):
             (C_PROP, self._item(c.propuesta, align=cen, orden=ORDEN_ESTADO.get(c.propuesta, 3))),
             (C_DEC, self._item(c.decision, True, cen, orden=ORDEN_ESTADO.get(c.decision, 3))),
             (C_MOT, self._item(mot, tip=mot.replace(" | ", "\n"))),
-            (C_PTS, self._item(fmt(motor.puntos_curso(c, self.cfg), 4), align=der,
-                               orden=motor.puntos_curso(c, self.cfg))),
+            (C_PTS, self._item(fmt(self._puntos(c), 4), align=der,
+                               orden=self._puntos(c))),
         ]
         vals[0][1].setData(Qt.UserRole, c.id)
         for col, it in vals:
@@ -1277,7 +1281,7 @@ class Ventana(QMainWindow):
         h = (f"<b style='font-size:14px'>{e(c.denominacion)}</b><br>"
              f"<span style='color:#6e6e73'>{e(c.entidad or 'Entidad no identificada')} · {e(c.tipo_entidad)}</span><br>"
              f"Horas: <b>{fmt(c.horas) or '—'}</b> · ECTS: <b>{fmt(c.ects) or '—'}</b> · "
-             f"Horas computables: <b>{fmt(c.horas_computables)}</b> · Puntos: <b>{fmt(motor.puntos_curso(c, self.cfg), 4)}</b><br>"
+             f"Horas computables: <b>{fmt(c.horas_computables)}</b> · Puntos: <b>{fmt(self._puntos(c), 4)}</b><br>"
              f"Propuesta automática: <b style='color:{COLORES_TXT.get(c.propuesta)}'>{c.propuesta}</b> · "
              f"Decisión final: <b style='color:{col}'>{c.decision}</b>{' (fijada a mano)' if c.decision_manual else ''}"
              f"{' · datos corregidos a mano' if c.editado and not c.manual else ''}"
@@ -1309,7 +1313,7 @@ class Ventana(QMainWindow):
             c = self._curso_de_fila(r)
             it = self.tabla.item(r, C_PTS)
             if it and c:
-                p = motor.puntos_curso(c, self.cfg)
+                p = self._puntos(c)
                 it.setText(fmt(p, 4))
                 it.setData(CLAVE_ORDEN, p)
         self._bloqueo = False
@@ -1319,7 +1323,7 @@ class Ventana(QMainWindow):
     def _refrescar_totales(self):
         if not self.actual:
             return
-        t = motor.totales(self.actual.cursos, self.cfg)
+        t = self._totales(self.actual.cursos)
         tope = f" (tope {fmt(self.cfg.tope)})" if self.cfg.tope else ""
         self.lb_tot.setText(
             f"<b>{t['n']}</b> cursos · <span style='color:{COLORES_TXT[VALORABLE]}'><b>{t['valorables']}</b> valorables</span> · "
@@ -1362,7 +1366,7 @@ class Ventana(QMainWindow):
         if not self.actual.cursos:
             informar(self, "Este aspirante no tiene cursos.")
             return
-        t = motor.totales(self.actual.cursos, self.cfg)
+        t = self._totales(self.actual.cursos)
         if t["dudosos"] and not preguntar(self, f"Quedan {t['dudosos']} curso(s) DUDOSOS sin resolver (no computan).",
                                           "¿Exportar igualmente?"):
             return
@@ -1380,7 +1384,7 @@ class Ventana(QMainWindow):
         if not self.aspirantes:
             informar(self, "No hay aspirantes.")
             return
-        dud = sum(motor.totales(a.cursos, self.cfg)["dudosos"] for a in self.aspirantes)
+        dud = sum(self._totales(a.cursos)["dudosos"] for a in self.aspirantes)
         if dud and not preguntar(self, f"Hay {dud} curso(s) DUDOSOS sin resolver en total (no computan).",
                                  "¿Exportar igualmente?"):
             return
@@ -1399,7 +1403,7 @@ class Ventana(QMainWindow):
         if not self.aspirantes:
             informar(self, "No hay aspirantes.")
             return
-        dud = sum(motor.totales(a.cursos, self.cfg)["dudosos"] for a in self.aspirantes)
+        dud = sum(self._totales(a.cursos)["dudosos"] for a in self.aspirantes)
         if dud and not preguntar(self, f"Hay {dud} curso(s) DUDOSOS sin resolver en total (no computan).",
                                  "¿Exportar igualmente?"):
             return
@@ -1430,12 +1434,29 @@ class Ventana(QMainWindow):
         elif mb.clickedButton() is b_carp:
             QDesktopServices.openUrl(QUrl.fromLocalFile(os.path.dirname(ruta)))
 
+    # ---------------- baremo y puntuación (motor de baremo, sin dependencia de la interfaz)
+    @property
+    def baremo(self):
+        """Baremo del proceso, con los parámetros de formación de la ventana ya aplicados."""
+        if self._baremo is None:
+            self._baremo = plantillas.solo_formacion()
+        plantillas.sincronizar_formacion(self._baremo, self.cfg)
+        return self._baremo
+
+    def _totales(self, cursos):
+        return valorar.totales_formacion(cursos, self.baremo)
+
+    def _puntos(self, c):
+        return valorar.puntos_cursos([c], self.baremo)[c.id]
+
     # ---------------- proyecto
     def _datos_proyecto(self):
-        return {"version": 1, "app": APP_VERSION, "config": asdict(self.cfg),
-                "aspirantes": [a.to_dict() for a in self.aspirantes]}
+        return proyecto.datos(APP_VERSION, asdict(self.cfg), self.baremo, self.aspirantes, self._extra_proyecto)
 
     def _cargar_datos(self, d):
+        d = proyecto.normalizar(d)  # formato 1 (2.1.0) a 2; un formato posterior lanza ProyectoPosterior
+        self._baremo = bm.Baremo.from_dict(d["baremo"])
+        self._extra_proyecto = {k: d[k] for k in ("convertido_desde",) if k in d}
         for k, v in d.get("config", {}).items():
             if hasattr(self.cfg, k):
                 setattr(self.cfg, k, v)
@@ -1536,20 +1557,30 @@ class Ventana(QMainWindow):
                     traceback.print_exc()
         if not d or not d.get("aspirantes"):
             return
-        proyecto = d.get("ruta_proyecto") or ""
+        try:
+            d = proyecto.normalizar(d)
+        except Exception:  # p. ej. autoguardado de una versión posterior: se aparta sin tocarlo
+            traceback.print_exc()
+            try:
+                shutil.copy2(p, os.path.join(ruta_datos(), "autoguardado (no recuperado).json"))
+            except Exception:
+                pass
+            return
+        ruta_proy = d.get("ruta_proyecto") or ""
         texto = f"Hay un trabajo anterior con {len(d['aspirantes'])} aspirante(s)"
-        texto += f" (proyecto «{os.path.basename(proyecto)}»)." if proyecto else "."
+        texto += f" (proyecto «{os.path.basename(ruta_proy)}»)." if ruta_proy else "."
         if preguntar(self, texto, "¿Quieres continuarlo?"):
             self._cargar_datos(d)
             # Se recupera enlazado a su proyecto: lo que se haga a partir de ahora se guarda también allí
-            if proyecto and os.path.isdir(os.path.dirname(proyecto)):
-                self.ruta_proyecto = proyecto
+            if ruta_proy and os.path.isdir(os.path.dirname(ruta_proy)):
+                self.ruta_proyecto = ruta_proy
                 self._poner_titulo()
 
     def nuevo_proyecto(self):
         if not self._confirmar_descartar():
             return
         self.aspirantes, self.actual, self.ruta_proyecto = [], None, ""
+        self._baremo, self._extra_proyecto = None, {}
         self._poner_titulo()
         self._pintar_lista()
         self._sel_aspirante(-1)
@@ -1601,14 +1632,20 @@ class Ventana(QMainWindow):
 
     def _abrir_proyecto_ruta(self, r):
         try:
-            with open(r, encoding="utf-8") as f:
-                d = json.load(f)
+            d, copia = proyecto.leer(r)
+        except proyecto.ProyectoPosterior as e:
+            avisar(self, "No se ha abierto el proyecto.", str(e))
+            return
         except Exception as e:
             avisar(self, "No se pudo abrir el proyecto.", str(e))
             return
         self.ruta_proyecto = r
         self._cargar_datos(d)
         self._poner_titulo()
+        if copia:
+            informar(self, "Este proyecto era de la versión 2.1.0 y se ha convertido al formato nuevo.",
+                     f"Antes de convertirlo se ha guardado una copia intacta del original:\n{copia}\n\n"
+                     "Los cursos, las decisiones, las horas y los puntos no cambian.")
 
     def closeEvent(self, e):
         if self.trabajador and self.trabajador.isRunning():

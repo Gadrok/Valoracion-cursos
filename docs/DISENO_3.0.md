@@ -21,7 +21,7 @@ Recorrido de un documento: **soltar → reparto por tipo → analizador del tipo
 | `valoracion/experiencia.py` | Periodos, emparejamiento con documentos, cómputo por días y criterios. |
 | `valoracion/bases/` | Lectura de bases por reglas, instrucciones para IA externa e importación con verificación de cifras y citas. |
 | `valoracion/proyecto.py` | Formato 2, conversión desde el 1 con copia previa, aviso ante versiones posteriores, valoraciones congeladas. |
-| `valoracion/exportar/` | Excel (el actual ampliado), Word (generador propio sin dependencias), listado de publicación (Word y PDF con Qt) y datos abiertos (JSON con esquema documentado). El listado muestra nombre y apellidos con las cifras cuarta a séptima del DNI (orientación AEPD de 2019, la vigente que he podido comprobar); la regla queda en un solo sitio para cambiarla si aparece un criterio posterior. |
+| `valoracion/exportar/` | Excel (el actual ampliado), Word (generador propio sin dependencias), listado de publicación (Word y PDF con Qt) y datos abiertos (JSON con esquema documentado). El listado muestra nombre y apellidos con cuatro cifras del DNI. Las posiciones son configurables: orientación de la AEPD de 2019 (cuarta a séptima) o la forma que use el Ayuntamiento, pendiente de confirmar con un listado publicado. |
 | `valoracion/gui/` | La ventana actual dividida solo donde haga falta: pestañas por apartado, pantalla de baremo, revisión de bases y línea de tiempo. |
 
 ## 3. El baremo
@@ -40,7 +40,7 @@ Decimales exactos (`decimal`). Una sola función produce el desglose (mérito, r
 
 ## 5. Compatibilidad con la 2.1.0
 
-Al abrir un `.vcursos` de la versión 1 se guarda antes una copia intacta junto al original. El baremo "Formación" se crea con el valor por hora, el tope, las horas mínimas, las palabras clave y las 16 materias del proyecto. Cursos, decisiones manuales y observaciones pasan sin cambios. `motor.Config`, `motor.totales` y las funciones actuales de Excel se mantienen para que las pruebas existentes sigan pasando sin tocarlas. Si en algún caso el paso de coma flotante a decimales exactos cambiara la cuarta cifra decimal, el proyecto convertido conserva el redondeo exacto de la 2.1.0. Un archivo de una versión posterior se avisa y no se abre ni se modifica.
+Al abrir un `.vcursos` de la versión 1 se guarda antes una copia intacta junto al original. El baremo "Formación" se crea con el valor por hora, el tope, las horas mínimas, las palabras clave y las 16 materias del proyecto. Cursos, decisiones manuales y observaciones pasan sin cambios. `motor.Config`, `motor.totales` y las funciones actuales de Excel se mantienen para que las pruebas existentes sigan pasando sin tocarlas. La 2.1.0 calculaba en coma flotante y, con algunos valores por hora (0,025, 0,015, 0,0125 o 0,005) y horas con decimales, su cuarta cifra decimal puede diferir de la exacta (por ejemplo 55,5727 en lugar de 55,5728, que es lo que muestra Excel). Por eso el proyecto convertido conserva exactamente el cálculo de la 2.1.0 (modo «compatible_2_1_0», comprobado con 20.000 casos aleatorios), y los baremos nuevos calculan con decimales exactos y redondeo de 0,00005 hacia arriba. El baremo convertido queda confirmado: son los parámetros que ya se aplicaban. Un archivo de una versión posterior se avisa y no se abre ni se modifica.
 
 ## 6. Experiencia profesional
 
