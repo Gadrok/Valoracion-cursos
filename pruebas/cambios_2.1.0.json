@@ -290,5 +290,36 @@
     ]
    }
   }
- ]
+ ],
+ "reanalisis": {
+  "04_uma_experto.pdf": {
+   "explicacion": "Al añadir manualmente 5 h a 15 ECTS (375 h), la discrepancia cambia la propuesta de VALORABLE a DUDOSO. Se mantienen las 375 h computables hasta que el tribunal revise el caso.",
+   "campos": {
+    "alertas": [
+     "Discrepancia: 15 ECTS = 375 h frente a 5 h indicadas"
+    ],
+    "motivos": [
+     "Las horas indicadas no coinciden con los créditos ECTS: confirmar la duración computable",
+     "375 h",
+     "Universidad con valoración en créditos ECTS",
+     "Materia: Conocimiento de la Organización Municipal; Organizativas; Conocimiento de técnicas de organización"
+    ],
+    "propuesta": "DUDOSO",
+    "decision": "DUDOSO"
+   }
+  },
+  "07_master_oficial.pdf": {
+   "explicacion": "Al añadir manualmente 5 h a 60 ECTS (1500 h), se añade la misma duda. La exclusión por titulación oficial mantiene NO VALORABLE.",
+   "campos": {
+    "alertas": [
+     "Discrepancia: 60 ECTS = 1500 h frente a 5 h indicadas"
+    ],
+    "motivos": [
+     "Curso/estudios conducentes a titulación oficial (\"master universitario\")",
+     "Duración muy elevada: comprobar que no se trata de estudios oficiales o de un error de lectura",
+     "Las horas indicadas no coinciden con los créditos ECTS: confirmar la duración computable"
+    ]
+   }
+  }
+ }
 }

@@ -978,13 +978,13 @@ def analizar_texto(texto: str, archivo: str, cfg: Config, ocr: bool = False,
         for k in ("denominacion", "entidad", "horas", "ects"):
             if k in corregido:
                 setattr(c, k, corregido[k])
-        if "horas" in corregido or "ects" in corregido:
+        if (c.horas, c.ects) != (horas, ects):
             c.alertas = [a for a in c.alertas if not a.startswith(("Varias cifras de horas", AVISO_SUMA, AVISO_MINUTOS))]
             creditos = None if (c.horas or c.ects) else creditos
         c.editado = True
     c.recalcular_horas()
-    if ects and horas and abs(ects * reglas.ECTS_HORAS - horas) > 0.5:
-        c.alertas.append(f"{AVISO_DISCREPANCIA} {_fmt(ects)} ECTS = {_fmt(ects * reglas.ECTS_HORAS)} h frente a {_fmt(horas)} h indicadas")
+    if c.ects and c.horas and abs(c.ects * reglas.ECTS_HORAS - c.horas) > 0.5:
+        c.alertas.append(f"{AVISO_DISCREPANCIA} {_fmt(c.ects)} ECTS = {_fmt(c.ects * reglas.ECTS_HORAS)} h frente a {_fmt(c.horas)} h indicadas")
     tn_m = tn
     for parte in normalizar(aspirante).replace(",", " ").split():
         if len(parte) > 2:  # evita que apellidos como Alemán o Francés cuenten como idioma
@@ -1033,9 +1033,9 @@ def clasificar(c: Curso, cfg: Config, tn: str, nivel: str, motivo_ent: str, cred
             ok.append(f"{_fmt(c.horas_computables)} h")
         if c.horas_computables > 600:
             dud.append("Duración muy elevada: comprobar que no se trata de estudios oficiales o de un error de lectura")
-        if not c.editado and any(a.startswith(AVISO_SUMA) for a in c.alertas):
+        if any(a.startswith(AVISO_SUMA) for a in c.alertas):
             dud.append("Duración obtenida sumando horas teóricas y prácticas: confirmar el total en el certificado")
-        if not c.editado and any(a.startswith(AVISO_DISCREPANCIA) for a in c.alertas):
+        if any(a.startswith(AVISO_DISCREPANCIA) for a in c.alertas):
             dud.append("Las horas indicadas no coinciden con los créditos ECTS: confirmar la duración computable")
     # Entidad
     if nivel == "ok":
@@ -1236,17 +1236,17 @@ def crear_extracto(c: "Curso", carpeta: str) -> str:
     idx = paginas_a_indices(c.paginas)
     if not idx:
         return ""
+    # Los proyectos pueden proceder de otro equipo. El identificador debe ser un nombre local.
+    if not re.fullmatch(r"[a-zA-Z0-9_-]+", c.id):
+        return ""
     sub = os.path.join(carpeta, c.id)
+    if os.path.islink(sub):
+        return ""
     os.makedirs(sub, exist_ok=True)
     tit = _nombre_seguro(c.denominacion, 70) or "curso"
     destino = os.path.join(sub, f"{_nombre_seguro(os.path.splitext(c.archivo)[0], 40)} · pág. {c.paginas} · {tit}.pdf")
     if os.path.exists(destino) and os.path.getmtime(destino) >= os.path.getmtime(c.ruta):
         return destino
-    for viejo in os.listdir(sub):  # si cambió la denominación, se sustituye el extracto anterior
-        try:
-            os.remove(os.path.join(sub, viejo))
-        except OSError:
-            pass
     src = pdfium.PdfDocument(c.ruta)
     try:
         total = len(src)
@@ -1254,10 +1254,12 @@ def crear_extracto(c: "Curso", carpeta: str) -> str:
         if not idx or len(idx) == total:
             return ""  # el curso ocupa todo el archivo: se abre el original
         nuevo = pdfium.PdfDocument.new()
-        nuevo.import_pages(src, pages=idx)
-        tmp = destino + ".tmp"
-        nuevo.save(tmp)
-        nuevo.close()
+        try:
+            nuevo.import_pages(src, pages=idx)
+            tmp = destino + ".tmp"
+            nuevo.save(tmp)
+        finally:
+            nuevo.close()
         os.replace(tmp, destino)
     finally:
         src.close()

@@ -33,10 +33,24 @@ for rel in SIN_VERSION:
     ok(not fijas, f"{rel}: sin versión escrita a mano {fijas or ''}")
 
 readme = open(os.path.join(RAIZ, "README.md"), encoding="utf-8").read()
-m = re.search(r"Versión actual: \*\*([\d.]+)\*\*", readme)
-ok(bool(m) and m.group(1) == __version__, f"README: versión actual {m.group(1) if m else '?'}")
+ok("/releases/latest" in readme, "README enlaza la última versión sin duplicar el número")
 ctx = open(os.path.join(RAIZ, "docs", "CONTEXTO_PROYECTO.md"), encoding="utf-8").read()
 ok(__version__ in ctx, "docs/CONTEXTO_PROYECTO.md recoge la versión actual en el historial")
+
+# PowerShell 5.1 necesita exactamente un BOM. Validar los bytes del ZIP final.
+import tempfile, zipfile, codecs
+import empaquetar
+with tempfile.TemporaryDirectory() as carpeta:
+    app = os.path.join(carpeta, "app")
+    os.mkdir(app)
+    with zipfile.ZipFile(empaquetar.windows(carpeta, app)) as paquete:
+        for nombre in paquete.namelist():
+            if nombre.endswith(".ps1"):
+                contenido = paquete.read(nombre)
+                ok(contenido.startswith(codecs.BOM_UTF8 + b"#requires") and
+                   b"\n" not in contenido.replace(b"\r\n", b""), f"{nombre} con un BOM y CRLF")
+            if nombre.endswith("instalador/VERSION"):
+                ok(paquete.read(nombre).decode().strip() == __version__, "versión del ZIP de Windows")
 
 print("\nRESULTADO:", "TODO CORRECTO" if not fallos else f"{len(fallos)} FALLO(S)")
 sys.exit(1 if fallos else 0)

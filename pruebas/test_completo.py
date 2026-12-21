@@ -1,5 +1,5 @@
 """Batería de regresión: motor, interfaz, guardado y Excel."""
-import os, sys, glob, json, shutil
+import os, sys, glob, json, shutil, tempfile, time
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from PySide6.QtWidgets import QMessageBox
@@ -48,19 +48,23 @@ gui.preguntar = lambda *a, **k: True   # cuadros de mensaje propios (no nativos)
 gui.informar = lambda *a, **k: None
 gui.avisar = lambda *a, **k: None
 gui.Ventana._ofrecer_abrir = lambda self, r, m: None
-datos = gui.ruta_datos()
-for x in ("autoguardado.json", "autoguardado.anterior.json"):
-    try: os.remove(os.path.join(datos, x))
-    except OSError: pass
+perfil = tempfile.TemporaryDirectory()
+datos = perfil.name
+gui.ruta_datos = lambda: datos
 app = gui.AplicacionMac([]); gui.aplicar_tema(app)
 w = gui.Ventana(); app.ventana = w; w.show(); QTest.qWait(400)
-out = "/tmp/vc_out"; shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
+out = os.path.join(datos, "salida"); os.makedirs(out)
 w.cfg.carpeta_salida = out
 
 # arrastrar sin aspirante crea uno
 ok(w.drop.isEnabled(), "zona de arrastre activa sin aspirante")
 w.anadir_rutas([os.path.abspath("pruebas/datos/01_ayto_excel.pdf")])
-while w.trabajador and w.trabajador.isRunning(): QTest.qWait(100)
+limite = time.monotonic() + 120
+while w.trabajador.isRunning():
+    app.processEvents()
+    time.sleep(0.01)  # deja ejecutar el hilo de lectura mientras Qt procesa las señales
+    if time.monotonic() > limite:
+        raise TimeoutError("La lectura no terminó en dos minutos")
 QTest.qWait(300)
 ok(len(w.aspirantes) == 1 and len(w.actual.cursos) == 1, "arrastrar sin aspirante crea uno y carga el curso")
 w.e_nombre.setFocus(); QTest.keyClicks(w.e_nombre, "Perez Garcia, Juan"); QTest.qWait(700)
@@ -87,8 +91,8 @@ ok(os.path.exists(p) and json.load(open(p))["aspirantes"][0]["nombre"] == "Perez
 # abrir otro proyecto pide guardar el trabajo no guardado (Cancelar = no se pierde nada)
 orig = QMessageBox.exec
 QMessageBox.exec = lambda self: [b for b in self.buttons() if self.buttonRole(b) == QMessageBox.RejectRole][0].click() or 0
-json.dump({"version": 1, "config": {}, "aspirantes": []}, open("/tmp/otro.vcursos", "w"))
-w.abrir_externo(["/tmp/otro.vcursos"])
+json.dump({"version": 1, "config": {}, "aspirantes": []}, open(os.path.join(datos, "otro.vcursos"), "w"))
+w.abrir_externo([os.path.join(datos, "otro.vcursos")])
 ok(len(w.aspirantes) == 1, "abrir otro proyecto con Cancelar conserva el trabajo actual")
 QMessageBox.exec = orig
 # exportaciones
@@ -100,6 +104,8 @@ shutil.copy2(p, os.path.join(datos, "autoguardado.anterior.json"))
 open(p, "w").write('{"version": 1, "aspir')
 w2 = gui.Ventana(); w2._proyecto_abierto_externo = False
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.Yes)
-# _recuperar copia primero p (corrupto) sobre anterior: comprobamos que el original válido se conserva
-shutil.copy2(os.path.join(datos, "autoguardado.anterior.json"), "/tmp/anterior_ok.json")
+w2._recuperar()
+ok(len(w2.aspirantes) == 1 and w2.actual.nombre == "Perez Garcia, Juan",
+   "recupera la copia anterior si el autoguardado principal está dañado")
 print("\n" + ("TODO CORRECTO" if not fallos else f"{len(fallos)} FALLO(S): " + "; ".join(fallos)))
+sys.exit(bool(fallos))

@@ -2,7 +2,7 @@
 # Prueba del instalador de macOS en Linux: se ejecuta el instalar.sh REAL sustituyendo sólo las
 # herramientas exclusivas de macOS (osascript, codesign, hdiutil, ditto…) por simulaciones que
 # registran lo que reciben. La autoprueba de la app es real (Python 3.15 del entorno de pruebas).
-# Uso: simular.sh <escenario: exito|paquete|fallo_autoprueba|cancelar|incompleto> <python_315_con_dependencias>
+# Uso: simular.sh <escenario: exito|paquete|fallo_autoprueba|fallo_instalada|fallo_primera|cancelar|incompleto> <python_315_con_dependencias>
 set -u
 ESC="$1"; PYREAL="$2"
 AQUI="$(cd "$(dirname "$0")" && pwd)"
@@ -18,13 +18,13 @@ BASE="$RAIZ/Descargas/Valoracion Cursos $VERSION_APP (macOS)"
 mkdir -p "$BASE/instalador/macos"
 cp "$PROYECTO/instalador/macos/instalar.sh" "$PROYECTO/instalador/macos/progreso.js" "$BASE/instalador/macos/"
 cp "$PROYECTO/instalador/macos/Instalar Valoración Cursos.applescript" "$BASE/"
-if [ "$ESC" = "paquete" ]; then
+if [[ "$ESC" = paquete || "$ESC" = fallo_instalada || "$ESC" = fallo_primera ]]; then
     # Paquete de entrega: trae la app precompilada (sin código fuente ni dependencias de compilación)
     printf '%s\n' "$VERSION_APP" > "$BASE/instalador/macos/VERSION"
     cp "$PROYECTO/icono.icns" "$BASE/instalador/macos/"
     m="$BASE/instalador/macos/app/Valoración Cursos.app/Contents/MacOS"
     mkdir -p "$m"
-    printf '#!/bin/bash\n[ "$SIM_FALLO" = autoprueba ] && { echo "SELFTEST FALLO: simulado"; exit 1; }\ncd "%s" && exec "%s" app.py "$@"\n' "$PROYECTO" "$PYREAL" > "$m/Valoracion Cursos"
+    printf '#!/bin/bash\nif [[ "$SIM_FALLO" = instalada && "$0" = "$HOME/Applications/"* ]]; then exit 1; fi\n[ "$SIM_FALLO" = autoprueba ] && { echo "SELFTEST FALLO: simulado"; exit 1; }\ncd "%s" && exec "%s" app.py "$@"\n' "$PROYECTO" "$PYREAL" > "$m/Valoracion Cursos"
     chmod +x "$m/Valoracion Cursos"
 else
     for f in app.py valoracion comun_spec.py ValoracionCursos.spec requirements.txt requirements-macos.lock pyproject.toml .python-version icono.icns icono.png; do
@@ -33,7 +33,9 @@ else
     [ "$ESC" = "incompleto" ] && rm -f "$BASE/app.py"
 fi
 # Versión anterior instalada (debe sustituirse sólo si todo va bien)
+if [ "$ESC" != fallo_primera ]; then
 mkdir -p "$HOME/Applications/Valoración Cursos.app/Contents"; echo "1.6" > "$HOME/Applications/Valoración Cursos.app/VERSION_ANTERIOR"
+fi
 
 # --- Simulaciones de herramientas de macOS ---
 mk() { printf '#!/bin/bash\n%s\n' "$2" > "$STUB/$1"; chmod +x "$STUB/$1"; }
@@ -103,6 +105,7 @@ chmod +x "$STUB/osascript"
 export VC_INSTALADOR_PRUEBA="$STUB" SIM_PYREAL="$PYREAL" SIM_FALLO="" SIM_CANCELAR_EN="" QT_QPA_PLATFORM=offscreen
 case "$ESC" in
   fallo_autoprueba) SIM_FALLO=autoprueba;;
+  fallo_instalada|fallo_primera) SIM_FALLO=instalada;;
   cancelar) SIM_CANCELAR_EN="Instalando las librerías";;
 esac
 export SIM_FALLO SIM_CANCELAR_EN
@@ -120,3 +123,30 @@ echo "DMG=$(find "$RAIZ" -name '*.dmg' | head -1)"
 echo "REGISTRO=$(ls "$HOME/Library/Logs/ValoracionCursos/" 2>/dev/null | head -1)"
 echo "--- ventana:"; grep '^VENTANA' "$REG" | cut -c1-120
 echo "--- avisos y diálogos:"; grep -E '^APPLESCRIPT|^open|^osascript -e|^codesign' "$REG" | cut -c1-160
+
+# Comprobaciones automáticas. Un escenario fallido debe devolver error al lanzador.
+set -e
+case "$ESC" in
+  exito|paquete)
+    test "$CODIGO" = 0
+    test -x "$APP_FINAL/Contents/MacOS/Valoracion Cursos"
+    test ! -f "$APP_FINAL/VERSION_ANTERIOR"
+    test -s "$BASE/Valoración Cursos $VERSION_APP.dmg"
+    grep -q '^VENTANA FIN' "$REG"
+    ;;
+  fallo_primera)
+    test "$CODIGO" != 0
+    test ! -d "$APP_FINAL"
+    grep -q 'ERROR en la comprobación de la app instalada' "$HOME"/Library/Logs/ValoracionCursos/instalacion-*.log
+    ;;
+  cancelar|incompleto|fallo_autoprueba|fallo_instalada)
+    test "$CODIGO" != 0
+    test -f "$APP_FINAL/VERSION_ANTERIOR"
+    if [ "$ESC" = cancelar ]; then grep -q '^VENTANA CANCELADO' "$REG"; else grep -q '^VENTANA ERROR' "$REG"; fi
+    if [ "$ESC" = fallo_instalada ]; then grep -q 'Versión anterior restaurada' "$HOME"/Library/Logs/ValoracionCursos/instalacion-*.log; fi
+    ;;
+  *) exit 2 ;;
+esac
+test -z "$(ls -A "$HOME/Applications" | grep '^\.')"
+if [ "$ESC" = paquete ]; then ! grep -Eq '^(curl|uv) ' "$REG" || exit 1; fi
+echo "CORRECTO $ESC"

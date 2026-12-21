@@ -4,9 +4,8 @@
 -- No hace falta Terminal. La instalación continúa en segundo plano con su propia ventana de
 -- progreso; puedes cerrar esta ventana del Editor de Scripts cuando aparezca.
 --
--- Por qué un script y no una app: macOS bloquea ("está dañado") cualquier app descargada que no
--- esté notarizada por Apple. Un script abierto en el Editor de Scripts no es una app y no pasa
--- por ese bloqueo. La aplicación se prepara y firma en tu propio Mac.
+-- El instalador anterior mostró el aviso «está dañado» al descargarse. Esta versión se ejecuta
+-- desde el Editor de Scripts y firma la aplicación en tu Mac. Usa solo el ZIP de la publicación.
 --
 -- Creado por Fernando Jesús Hernández Ruiz, Técnico de Administración General, Ayuntamiento de Benalmádena.
 
@@ -50,7 +49,7 @@ on run
 	if versionApp is not "" then set tituloVer to tituloVer & " " & versionApp
 
 	if hayPrecompilada then
-		set detalleModo to "Tarda menos de un minuto y no necesita conexión a Internet. Se abrirá una ventana con el progreso y tus ajustes y datos se conservan."
+		set detalleModo to "No necesita conexión a Internet. Se abrirá una ventana con el progreso y tus ajustes y datos se conservan."
 	else
 		set detalleModo to "La primera vez tarda unos minutos y descarga unos 300 MB para compilar la aplicación. Se abrirá una ventana con el progreso y tus ajustes y datos se conservan."
 	end if

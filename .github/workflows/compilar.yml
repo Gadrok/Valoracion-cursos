@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       publicar_release:
-        description: "Crear o actualizar Release con los dos paquetes"
+        description: "Crear Release con los dos paquetes"
         type: boolean
         default: false
   push:
@@ -17,7 +17,7 @@ on:
 
 jobs:
   macos:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
@@ -71,8 +71,8 @@ jobs:
       - name: Mostrar informe de autoprueba y arranque
         shell: powershell
         run: |
-          Get-Content .compilacion\autoprueba.txt
-          Get-Content .compilacion\arranque.txt
+          Get-Content -Encoding UTF8 .compilacion\autoprueba.txt
+          Get-Content -Encoding UTF8 .compilacion\arranque.txt
 
       - name: Empaquetar ZIP para Windows
         shell: powershell
@@ -89,8 +89,14 @@ jobs:
           $carpeta = Get-ChildItem $tmp -Directory | Select-Object -First 1
           & (Join-Path $carpeta.FullName 'instalador\instalar.ps1') -SinVentana -Escritorio
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Get-Content "$env:LOCALAPPDATA\ValoracionCursos\Logs\autoprueba-instalada.txt"
+          Get-Content -Encoding UTF8 "$env:LOCALAPPDATA\ValoracionCursos\Logs\autoprueba-instalada.txt"
+          $registro = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\ValoracionCursos'
+          $acceso = Join-Path ([Environment]::GetFolderPath('Desktop')) ((Get-ItemProperty $registro).DisplayName + '.lnk')
+          $extension = 'HKCU:\Software\Classes\.vcursos'
+          if (!(Test-Path $acceso) -or !(Test-Path $registro) -or
+              (Get-Item $extension).GetValue('') -ne 'ValoracionCursos.Proyecto') { throw 'Fallo en accesos o registro' }
           & (Join-Path $carpeta.FullName 'instalador\instalar.ps1') -Desinstalar
+          if ((Test-Path $registro) -or (Test-Path $acceso) -or (Test-Path $extension)) { throw 'Desinstalación incompleta' }
 
       - name: Pruebas de versión en Windows
         shell: powershell

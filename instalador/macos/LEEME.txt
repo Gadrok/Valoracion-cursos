@@ -9,8 +9,8 @@ INSTALACIÓN (sin Terminal)
 2. Abre "Instalar Valoración Cursos.applescript" con doble clic. Se abre en el Editor de Scripts.
 3. Pulsa el botón ▶ (Ejecutar) de la barra superior de esa ventana y, en el aviso, pulsa "Instalar".
 4. Se abre la ventana de progreso (ya puedes cerrar el Editor de Scripts).
-   · Si es el paquete de una versión publicada, ya trae la aplicación compilada y tarda menos de
-     un minuto sin necesidad de conexión a Internet.
+   · Si es el paquete de una versión publicada, ya trae la aplicación compilada y funciona sin
+     conexión a Internet.
    · Si es el código fuente del repositorio, la primera vez tarda unos minutos en descargar Python
      y compilar la aplicación (unos 300 MB).
 5. Al terminar, verás en la misma ventana el botón para abrir Valoración Cursos y otro para
@@ -19,19 +19,18 @@ INSTALACIÓN (sin Terminal)
 
 Si el doble clic abre el archivo en otro programa: clic derecho > Abrir con > Editor de Scripts.
 
-Por qué se usa el Editor de Scripts y no una app instaladora: macOS en Mac con chip Apple muestra
-"está dañado y no se puede abrir" (sin opción de abrirla igualmente) con cualquier app descargada
-de Internet que no esté notarizada por Apple. Un documento del Editor de Scripts no es una app y
-no pasa por ese bloqueo. El instalador quita la marca de descarga únicamente a la aplicación que
-trae el paquete, la firma en tu propio Mac y pasa una autoprueba antes y después de copiarla a
-Aplicaciones. La notarización con cuenta de desarrollador (ver más abajo) eliminaría este paso.
+Se mantiene el Editor de Scripts porque la antigua app instaladora descargada produjo el aviso
+«está dañado y no se puede abrir». La app incluida en el ZIP se firma localmente y no está
+notarizada. Descarga el paquete solo de la publicación de Gadrok/Valoracion-cursos en GitHub.
+El Editor de Scripts puede pedir permiso para acceder a la carpeta de descarga. Si macOS
+impide la instalación, conserva el aviso y consulta el registro.
 
 Qué hace el instalador: comprueba que el Mac tiene chip Apple y macOS 14.4 o posterior, prepara la
 aplicación (copiada del paquete o compilada en aislado desde el código), ejecuta una autoprueba
 real (OCR de Apple, PDF, Excel y ventana), la firma en local, sustituye la versión anterior en
 Aplicaciones de forma atómica conservando tus ajustes y proyectos, repite la autoprueba ya
 instalada (si falla, restaura la versión anterior) y crea una imagen de disco (.dmg) junto al
-instalador para reinstalar o pasarla a otro Mac con chip Apple.
+instalador para reinstalar en este Mac. Para otro Mac, utiliza el ZIP completo.
 
 Si algo falla, la ventana muestra el motivo con un botón para abrir el registro, y la versión que
 tuvieras instalada seguirá funcionando.
@@ -43,7 +42,7 @@ Requisitos: Mac con chip Apple (M1 o posterior) y macOS 14.4 Sonoma o posterior.
 
 NOVEDADES DE LA VERSIÓN 2.1.0
 · Instalador sin Internet: el paquete de entrega ya incluye la aplicación compilada y probada en
-  GitHub Actions; la instalación tarda menos de un minuto. La ventana de progreso muestra el
+  GitHub Actions. La ventana de progreso muestra el
   resultado final con botones para abrir la app, mostrar el .dmg o abrir el registro si falla.
 · Interfaz renovada con el estilo del Anonimizador: tarjeta de parámetros plegable, acciones
   agrupadas, progreso por página dentro de la propia ventana, filtro «Solo dudosos», botón y
@@ -75,27 +74,6 @@ NOVEDADES DE LA VERSIÓN 2.0
 · Funcionalidad equivalente a la 1.6 comprobada automáticamente.
 
 
-FIRMAR Y NOTARIZAR CON TU CERTIFICADO DE DESARROLLADOR (opcional, no está hecho)
-Con el programa de desarrolladores de Apple (99 € al año) y un certificado "Developer ID
-Application", la app y el .dmg se abren en cualquier Mac sin avisos ni Editor de Scripts. Pasos,
-en Terminal, tras copiar "Valoración Cursos.app" en una carpeta de trabajo:
-
-  1. Guardar las credenciales (una vez):
-     xcrun notarytool store-credentials vc-notario --apple-id TU_CORREO --team-id TU_EQUIPO
-  2. Firmar la app con tiempo de ejecución reforzado:
-     codesign --force --deep --options runtime --timestamp \
-       --entitlements instalador/macos/permisos.entitlements \
-       --sign "Developer ID Application: TU NOMBRE (TU_EQUIPO)" "Valoración Cursos.app"
-  3. Crear y firmar el .dmg, enviarlo a notarizar y grapar el visto bueno:
-     codesign --sign "Developer ID Application: TU NOMBRE (TU_EQUIPO)" --timestamp "Valoración Cursos.dmg"
-     xcrun notarytool submit "Valoración Cursos.dmg" --keychain-profile vc-notario --wait
-     xcrun stapler staple "Valoración Cursos.dmg"
-     spctl --assess --type open --context context:primary-signature -v "Valoración Cursos.dmg"
-
-
-PRUEBAS AUTOMÁTICAS (para quien mantenga el código)
-.venv/bin/python pruebas/ejecutar_pruebas.py
-.venv/bin/python pruebas/test_version.py
-.venv/bin/python pruebas/test_novedades.py
-bash pruebas/instalador_macos/simular.sh exito <python>
-bash pruebas/instalador_macos/simular.sh paquete <python>
+MANTENIMIENTO
+Las pruebas automáticas y las instrucciones de compilación están en el README del repositorio.
+La firma Developer ID y la notarización quedan pendientes si se dispone de cuenta de desarrollador.

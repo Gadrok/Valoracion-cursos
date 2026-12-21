@@ -4,7 +4,7 @@ Aplicación de escritorio (macOS y Windows) para valorar los cursos de formació
 
 Creada por **Fernando Jesús Hernández Ruiz**, Técnico de Administración General, Ayuntamiento de Benalmádena.
 
-Versión actual: **2.1.0**
+[Descargar la última versión publicada para Mac o Windows](https://github.com/Gadrok/Valoracion-cursos/releases/latest)
 
 ## Qué hace
 
@@ -18,7 +18,7 @@ Versión actual: **2.1.0**
 
 ## Instalación
 
-**macOS** (Mac con chip Apple, macOS 14.4 o posterior): descarga el ZIP de la versión publicada, descomprímelo, abre `Instalar Valoración Cursos.applescript` en el Editor de Scripts y pulsa ▶. El paquete ya trae la aplicación compilada y comprobada, así que instala sin Internet en menos de un minuto. Si se descarga el código fuente del repositorio, el mismo instalador compila la aplicación en el propio Mac. Detalles en [instalador/macos/LEEME.txt](instalador/macos/LEEME.txt).
+**macOS** (Mac con chip Apple, macOS 14.4 o posterior): descarga el ZIP de la versión publicada, descomprímelo, abre `Instalar Valoración Cursos.applescript` en el Editor de Scripts y pulsa ▶. El paquete ya trae la aplicación compilada y comprobada, así que instala sin Internet. Para compilar a partir del código, genera antes los ZIP con `python3 empaquetar.py entrega`. Detalles en [instalador/macos/LEEME.txt](instalador/macos/LEEME.txt).
 
 **Windows** (Windows 10 1809 o posterior, u 11, de 64 bits): descarga el ZIP de la versión publicada, descomprímelo y abre `Instalar Valoracion Cursos.cmd`. Instala en tu usuario sin permisos de administrador ni conexión a Internet. Detalles en [instalador/windows/LEEME.txt](instalador/windows/LEEME.txt).
 
@@ -40,10 +40,10 @@ Versión actual: **2.1.0**
 
 ## Pruebas
 
+Instala también el grupo de dependencias «pruebas» de pyproject.toml. En Linux se necesita Tesseract con el idioma español. La batería incluye los casos nuevos, la comparación con la 1.6 y las pruebas de versión.
+
 ```
 python pruebas/ejecutar_pruebas.py
-python pruebas/test_version.py
-python pruebas/test_novedades.py
 bash pruebas/instalador_macos/simular.sh exito <ruta_a_python_3.15>
 bash pruebas/instalador_macos/simular.sh paquete <ruta_a_python_3.15>
 ```

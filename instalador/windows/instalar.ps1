@@ -256,8 +256,8 @@ function Comprobar-Autoprueba([string]$ejecutableExe, [string]$informe, [string]
     if ($texto.Trim()) {
         Log (($texto.TrimEnd() -split "`r?`n" | ForEach-Object { "      $_" }) -join "`r`n")
     }
-    if ($codigo -eq 2 -and $texto -match 'SELFTEST OK') {
-        Aviso 'Windows no tiene el OCR en español: los escaneados se leen peor. Instálalo en Configuración > Hora e idioma > Idioma y región > Español (España) > Opciones de idioma > Reconocimiento óptico de caracteres.'
+    if (($codigo -in 0, 2) -and $texto -match 'SELFTEST OK' -and ($codigo -eq 2 -or $texto -match 'SIN el idioma español')) {
+        if ($script:avisos.Count -eq 0) { Aviso 'Revisa el OCR en español en Configuración > Hora e idioma.' }
     } elseif ($codigo -ne 0 -or $texto -notmatch 'SELFTEST OK') {
         $motivo = ($texto -split "`r?`n" | Where-Object { $_ -match 'FALLO|Error' } | Select-Object -First 1)
         if (-not $motivo) { $motivo = "código $codigo" }
@@ -595,7 +595,7 @@ function Mostrar-Ventana {
     $titulo.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 16)
     $titulo.SetBounds(24, 18, 510, 34)
     $creditos = New-Object System.Windows.Forms.Label
-    $creditos.Text = $(if ($VERSION) { "Versión $VERSION`r`n" } else { '' }) + "Autor: Fernando Jesús Hernández Ruiz`r`nTécnico de Administración General, Ayuntamiento de Benalmádena"
+    $creditos.Text = $(if ($VERSION) { "Versión $VERSION`r`n" } else { '' }) + "Autor: $AUTOR"
     $creditos.ForeColor = [System.Drawing.Color]::DimGray
     $creditos.SetBounds(26, 54, 510, 54)
     $texto = New-Object System.Windows.Forms.Label
@@ -604,7 +604,7 @@ function Mostrar-Ventana {
     } else {
         $texto.Text = "Se descargará Python 3.15 dentro de esta carpeta, se compilará la app, se comprobará (también el OCR de este equipo) y se instalará en tu usuario, sin permisos de administrador. La primera vez tarda unos minutos; las siguientes, menos.`r`n`r`nTus ajustes y trabajos guardados se conservan."
     }
-    $texto.SetBounds(26, 116, 510, 96)
+    $texto.SetBounds(26, 116, 510, 100)
     $casilla = New-Object System.Windows.Forms.CheckBox
     $casilla.Text = 'Crear también un acceso en el escritorio'
     $casilla.Checked = $true
@@ -656,7 +656,7 @@ function Mostrar-Ventana {
                 $barra.Value = $barra.Maximum
                 $estado.Exe = $partes[2]
                 $avisos = if ($partes.Count -gt 3) { $partes[3] } else { '' }
-                $texto.Text = "Instalación terminada.`r`n`r`n$APP está en el menú Inicio y los archivos .vcursos quedan asociados." + $(if ($avisos) { "`r`n`r`nAvisos: $avisos" } else { '' })
+                $texto.Text = "Instalación terminada.`r`n$APP está en el menú Inicio y los archivos .vcursos quedan asociados." + $(if ($avisos) { "`r`n`r`nAvisos: $avisos" } else { '' })
                 $detalle.Text = ''
                 $boton.Text = 'Cerrar'
                 & $notificar "$APP $VERSION instalado" 'Ya puedes usarlo desde el menú Inicio.' 'Info'

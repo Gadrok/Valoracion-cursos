@@ -86,7 +86,12 @@ def comparar_excel(clave, v_ref, v_act, calculado):
 for clave, v in ref["reanalisis"].items():
     if not motor_igual and any(c["ocr"] for c in ref["analisis"][clave]):
         continue
-    if act["reanalisis"].get(clave) != v:
+    cambio = cambios["reanalisis"].get(clave)
+    esperado = v
+    if cambio:
+        esperado = v | cambio["campos"]
+        explicados.append((cambio["explicacion"], f"reanálisis de {clave}"))
+    if act["reanalisis"].get(clave) != esperado:
         fallos.append(f"reanalisis distinto en {clave}")
 if motor_igual:  # el Excel incluye los escaneados; fuera de Linux se compara la parte digital a través del análisis
     for clave, v in ref["excel"].items():
@@ -95,7 +100,7 @@ for clave in [k for k in ref if k.startswith("totales_")]:
     if motor_igual and act.get(clave) != ref[clave]:
         fallos.append(f"totales distintos ({clave})")
 print(f"Equivalencia con la versión 1.6: {len(ref['analisis'])} certificados, "
-      f"{'TODO IDÉNTICO' if not fallos else str(len(fallos)) + ' diferencias'}")
+      f"{'SIN DIFERENCIAS INEXPLICADAS' if not fallos else str(len(fallos)) + ' diferencias'}")
 for f in fallos:
     print("  ·", f)
 for expl, detalle in explicados:

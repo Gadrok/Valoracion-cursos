@@ -72,9 +72,9 @@ function run(argv) {
     pie.setFrame($.NSMakeRect(24, 52, W - 48, 32));
 
     var credito = etiqueta(
-        'Fernando Jesús Hernández Ruiz · Técnico de Administración General · Ayuntamiento de Benalmádena',
-        10.5, false, true, false);
-    credito.setFrame($.NSMakeRect(24, 20, W - 260, 20));
+        'Fernando Jesús Hernández Ruiz, Técnico de Administración General, Ayuntamiento de Benalmádena',
+        10.5, false, true, true);
+    credito.setFrame($.NSMakeRect(24, 8, W - 170, 40));
 
     ObjC.registerSubclass({
         name: 'VCControlador',

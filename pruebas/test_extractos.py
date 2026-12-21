@@ -1,10 +1,12 @@
-import os, sys, time
+import os, sys, time, tempfile
 os.environ["QT_QPA_PLATFORM"]="offscreen"; sys.path.insert(0,'.')
 from PySide6.QtWidgets import QMessageBox
 from PySide6.QtTest import QTest
 from PySide6.QtGui import QDesktopServices
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.Yes)
 from valoracion import gui, motor
+perfil = tempfile.TemporaryDirectory()
+gui.ruta_datos = lambda: perfil.name
 gui.preguntar = lambda *a, **k: True
 gui.informar = gui.avisar = lambda *a, **k: None
 gui.Ventana._recuperar = lambda self: None
@@ -12,7 +14,12 @@ abiertos=[]; QDesktopServices.openUrl = staticmethod(lambda u: abiertos.append(u
 app=gui.AplicacionMac([]); gui.aplicar_tema(app); w=gui.Ventana(); w.show()
 w.nuevo_aspirante(); w.e_nombre.setText("Pérez García, Juan"); w._datos_aspirante()
 t0=time.time(); w.anadir_rutas([os.path.abspath('pruebas/datos/40_aspirante_40_cursos.pdf'), os.path.abspath('pruebas/datos/01_ayto_excel.pdf'), os.path.abspath('pruebas/datos/20_escaneado_dos_certificados.pdf')])
-while w.trabajador.isRunning(): QTest.qWait(100)
+limite = time.monotonic() + 120
+while w.trabajador.isRunning():
+    app.processEvents()
+    time.sleep(0.01)  # deja ejecutar el hilo de lectura mientras Qt procesa las señales
+    if time.monotonic() > limite:
+        raise TimeoutError("La lectura no terminó en dos minutos")
 QTest.qWait(300)
 cs=w.actual.cursos; esp=open('pruebas/datos/40_aspirante_40_cursos.esperado.txt').read().split("\n")
 grandes=[c for c in cs if c.archivo=='40_aspirante_40_cursos.pdf']

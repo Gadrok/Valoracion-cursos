@@ -7,12 +7,12 @@ Creado por Fernando Jesús Hernández Ruiz, Técnico de Administración General,
 INSTALACIÓN (sin consola ni administrador)
 1. Descomprime el ZIP completo en una carpeta (clic derecho > Extraer todo; no lo abras desde
    dentro del ZIP ni lo dejes suelto en Descargas o el Escritorio).
-2. Doble clic en "Instalar Valoracion Cursos.cmd". Si aparece "Windows protegió tu PC", pulsa
-   "Más información" > "Ejecutar de todas formas".
+2. Doble clic en "Instalar Valoracion Cursos.cmd". Usa el ZIP de Gadrok/Valoracion-cursos en
+   GitHub. Si el equipo está gestionado y bloquea la instalación, consulta con Informática.
 3. Se abre una ventana de bienvenida con la opción de crear también un acceso en el escritorio.
    Pulsa "Instalar".
    · Si es el paquete de una versión publicada, ya trae la aplicación compilada: desbloquea los
-     archivos, comprueba el OCR de este Windows e instala en segundos sin conexión a Internet.
+     archivos, comprueba el OCR de este Windows e instala sin conexión a Internet.
    · Si es el código fuente del repositorio, descarga Python 3.15 aislado y compila la aplicación
      en esa misma carpeta (unos minutos y unos 300 MB la primera vez).
 4. Al terminar, verás el aviso en la misma ventana y la aplicación se abrirá sola.
@@ -39,7 +39,7 @@ NOVEDADES DE LA VERSIÓN 2.1.0
 · Nuevo instalador de Windows: ventana con bienvenida y créditos, casilla para crear acceso en el
   escritorio, barra de progreso en segundo plano sin congelarse, botón «Ver registro», aviso
   final integrado y desbloqueo automático de archivos (SmartScreen). Además, el paquete de
-  entrega ya incluye la aplicación compilada y probada para instalar sin Internet en segundos.
+  entrega ya incluye la aplicación compilada y probada para instalar sin Internet.
 · Interfaz renovada con el estilo del Anonimizador: tarjeta de parámetros plegable, acciones
   agrupadas, progreso por página dentro de la propia ventana, filtro «Solo dudosos», botón y
   atajo F3 para ir al siguiente dudoso, atajos V / D / N para decidir, tabla ordenable por
@@ -69,7 +69,5 @@ NOVEDADES DE LA VERSIÓN 2.0
 · Python 3.15.2 y librerías actualizadas (Qt 6.12, Pillow 13, pypdfium2 5.15, PyInstaller 6.22).
 
 
-PRUEBAS AUTOMÁTICAS (para quien mantenga el código)
-.venv\Scripts\python pruebas\ejecutar_pruebas.py
-.venv\Scripts\python pruebas\test_version.py
-.venv\Scripts\python pruebas\test_novedades.py
+MANTENIMIENTO
+Las pruebas automáticas y las instrucciones de compilación están en el README del repositorio.

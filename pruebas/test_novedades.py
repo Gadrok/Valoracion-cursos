@@ -46,6 +46,21 @@ ok(c4.propuesta == motor.DUDOSO, "duplicado exacto: el segundo DUDOSO (como ante
 motor.marcar_duplicados([c4])
 ok(c4.propuesta == motor.VALORABLE, "al quitar el original, la copia deja de ser duplicado")
 
+with open(os.path.join(RAIZ, "pruebas", "cambios_2.1.0.json"), encoding="utf-8") as f:
+    casos = {x["id"]: x["texto"] for x in json.load(f)["casos"]}
+for clave in ("ects_discrepancia", "teoria_mas_practica"):
+    dudoso = motor.analizar_texto(casos[clave], "curso.pdf", cfg, aspirante=NOMBRE)
+    dudoso.editado = True
+    dudoso.denominacion += " (revisado)"
+    revisado = motor.reanalizar(dudoso, cfg, NOMBRE)
+    ok(revisado.propuesta == motor.DUDOSO and revisado.alertas == dudoso.alertas,
+       f"corregir el título conserva la duda sobre la duración ({clave})")
+    if clave == "ects_discrepancia":
+        revisado.horas = 75
+        resuelto = motor.reanalizar(revisado, cfg, NOMBRE)
+        ok(resuelto.propuesta == motor.VALORABLE and not resuelto.alertas,
+           "al corregir la duración y coincidir con los ECTS se resuelve la discrepancia")
+
 # Imagen leída y archivo cerrado (en Windows un archivo abierto no se puede mover ni borrar)
 tmp = tempfile.mkdtemp()
 foto = os.path.join(tmp, "foto.jpg")
@@ -116,12 +131,9 @@ gui.preguntar = lambda *a, **k: True
 gui.informar = lambda *a, **k: None
 gui.avisar = lambda *a, **k: None
 gui.Ventana._ofrecer_abrir = lambda self, r, m: None
-datos = gui.ruta_datos()
-for x in ("autoguardado.json", "autoguardado.anterior.json"):
-    try:
-        os.remove(os.path.join(datos, x))
-    except OSError:
-        pass
+datos = os.path.join(tmp, "datos")
+os.makedirs(datos)
+gui.ruta_datos = lambda: datos
 app = gui.AplicacionMac([]); gui.aplicar_tema(app)
 w = gui.Ventana(); app.ventana = w; w.show(); QTest.qWait(300)
 w.cfg.carpeta_salida = os.path.join(tmp, "salida")
@@ -181,6 +193,15 @@ w.ruta_proyecto = proyecto
 w._autoguardar()
 ok(json.load(open(os.path.join(datos, "autoguardado.json"), encoding="utf-8"))["ruta_proyecto"] == proyecto,
    "el autoguardado recuerda el proyecto")
+from pathlib import Path
+archivos = [Path(datos, "autoguardado.json"), Path(proyecto)]
+originales = [ruta.read_bytes() for ruta in archivos]
+diagnostico = gui.Ventana(diagnostico=True)
+QTest.qWait(250)
+diagnostico.close()
+ok(not diagnostico.aspirantes and [ruta.read_bytes() for ruta in archivos] == originales
+   and not Path(datos, "autoguardado.anterior.json").exists(),
+   "la autoprueba y la medición de arranque no recuperan ni sobrescriben el trabajo")
 w2 = gui.Ventana()
 w2._recuperar()
 ok(w2.ruta_proyecto == proyecto and "Mi proceso.vcursos" in w2.windowTitle() and len(w2.aspirantes) == 2,
