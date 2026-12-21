@@ -1,4 +1,4 @@
-# Valoración de Cursos 2.0.2: contexto completo del proyecto
+# Valoración de Cursos 2.1.0: contexto completo del proyecto
 
 Documento de traspaso para continuar el desarrollo en otro asistente. Recoge qué es la aplicación, cómo está construida, qué reglas aplica, todo lo que se ha cambiado hasta ahora, cómo se prueba y empaqueta, y qué queda pendiente.
 
@@ -9,7 +9,7 @@ Documento de traspaso para continuar el desarrollo en otro asistente. Recoge qu�
 * **Autor y titular:** Fernando Jesús Hernández Ruiz, Técnico de Administración General, Ayuntamiento de Benalmádena. Este crédito aparece en un botón de la barra de herramientas, en el diálogo "Acerca de", en el Info.plist de macOS y en la información de versión de Windows. Debe conservarse siempre.
 * **Funcionamiento en una frase:** se crea un aspirante, se arrastran sus certificados (PDF digitales, PDF escaneados o imágenes), la app lee cada documento (con OCR si hace falta), separa los cursos, detecta horas o ECTS, entidad, denominación y materia, propone VALORABLE / NO VALORABLE / DUDOSO con motivos, el usuario revisa y corrige, y se exporta un Excel por aspirante y un Excel resumen.
 * **Todo es local:** no envía nada a Internet. El OCR es el del propio sistema operativo.
-* **Versión actual:** 2.0.2 (diciembre de 2026). Equivalencia funcional comprobada con la 1.6.
+* **Versión actual:** 2.1.0 (diciembre de 2026). Equivalencia con la 1.6 comprobada (con las mejoras de criterios de la 2.1.0 registradas y explicadas en `pruebas/cambios_2.1.0.json`).
 
 ## 2. Funcionalidades
 
@@ -65,6 +65,7 @@ Aplicados en `valoracion/reglas.py` y `valoracion/motor.py` (funciones `detectar
 
 | Archivo | Contenido |
 |---|---|
+| `valoracion/__init__.py` | Única fuente del número de versión (`__version__`). |
 | `app.py` | Punto de entrada. `--selftest` comprueba OCR (imagen generada), PDF digital incrustado (25 h, Igualdad), metadatos del Excel y construcción de la ventana. |
 | `valoracion/reglas.py` | Materias y palabras clave, patrones de entidades, titulación oficial, textos de criterios. |
 | `valoracion/motor.py` | Dataclasses `Curso`, `Config`, `Aspirante`; extracción de páginas y OCR por plataforma; segmentación; detección de horas, ECTS, entidad, título y materias; clasificación; duplicados; totales y puntos; extractos PDF. |
@@ -77,7 +78,8 @@ Aplicados en `valoracion/reglas.py` y `valoracion/motor.py` (funciones `detectar
 | `pyproject.toml`, `.python-version` | Python 3.15.2 exacto (requires-python ">=3.15,<3.16"). |
 | `instalador/macos/` | `Instalar Valoración Cursos.applescript` (se abre en el Editor de Scripts y se ejecuta con ▶), `instalar.sh` (todo el proceso), `progreso.js` (ventana de progreso Cocoa en JXA), `permisos.entitlements`, `LEEME.txt`. |
 | `instalador/windows/` | `instalar.ps1` (ventana WinForms de progreso), `desinstalar.ps1`, `LEEME.txt`. El `.cmd` de arranque lo genera `empaquetar.py`. |
-| `empaquetar.py` | Genera los dos ZIP de entrega: "Valoracion Cursos 2.0.2 (macOS).zip" y "(Windows).zip". |
+| `empaquetar.py` | Genera los dos ZIP de entrega para macOS y Windows (con la app precompilada o desde código). |
+| `.github/workflows/compilar.yml` | Compilación, autoprueba, empaquetado y creación de Release en GitHub Actions (`macos-15` y `windows-latest`). |
 | `pruebas/` | Pruebas automáticas y datos de prueba (ver apartado 7). |
 
 **Pila técnica:** Python 3.15.2 (con importaciones diferidas `lazy import` del PEP 810, solo a nivel de módulo), PySide6-Essentials 6.12, pypdfium2 5.15.2, Pillow 13, openpyxl 3.1.5, ocrmac 1.0.1 (macOS), winrt 4.2.1 (Windows), pytesseract (respaldo), PyInstaller 6.22.3 en modo onedir sin UPX, uv 0.13.10 para gestionar Python y dependencias.
@@ -125,10 +127,20 @@ Aplicados en `valoracion/reglas.py` y `valoracion/motor.py` (funciones `detectar
 * El instalador de macOS fallaba sin dejar registro: el ejecutable principal del instalador era un script sin firma. Se sustituyó por un lanzador nativo firmado. (Esta vía quedó superada por la 2.0.2.)
 * Windows sin cambios; versión igualada.
 
-### Versión 2.0.2 (actual)
+### Versión 2.0.2
 * El instalador de macOS mostraba "está dañado y no se puede abrir" (Gatekeeper con app descargada no notarizada en chip Apple). Se elimina la app instaladora y se sustituye por `Instalar Valoración Cursos.applescript`, que se ejecuta desde el Editor de Scripts; `instalar.sh` pasa a ejecutarse desde `instalador/macos/` dentro de la carpeta del proyecto y quita la marca de cuarentena antes de compilar.
 * LEEME de macOS reescrito con los pasos nuevos; LEEME de Windows y título de la ventana del instalador actualizados a 2.0.2.
 * La aplicación en sí no cambia respecto a la 2.0.
+
+### Versión 2.1.0 (actual)
+* **Fuente única de versión:** `valoracion/__init__.py` (`__version__`), leída por `pyproject.toml`, `comun_spec.py`, `valoracion/gui.py`, `empaquetar.py`, los instaladores y verificada por `pruebas/test_version.py`.
+* **Instaladores con app precompilada y ventana renovada:**
+  * Windows: ventana WinForms al estilo del Anonimizador (bienvenida con créditos, casilla de acceso en escritorio, proceso trabajador aparte sin congelarse, barra de progreso, cancelar, «Ver registro» y aviso final), desbloqueo automático (`Unblock-File`), asociación `.vcursos`, desinstalación desde Configuración > Aplicaciones y modos paquete/código (`-SoloCompilar`, `-SinVentana`).
+  * macOS: se mantiene el lanzamiento mediante `Instalar Valoración Cursos.applescript` (sin bloqueo Gatekeeper al no ser una app) con bienvenida renovada y créditos, ventana `progreso.js` con aviso final («Abrir Valoración Cursos», «Mostrar .dmg», «Ver registro»), y `instalar.sh` con soporte para app precompilada en ZIP (sin Internet, en segundos) o compilación desde código.
+  * Flujo `.github/workflows/compilar.yml`: compila en `macos-15` y `windows-latest`, pasa la autoprueba, mide el arranque, empaqueta con `ditto`/`Compress-Archive`, verifica los ZIP descomprimiéndolos y publicando Release.
+* **Motor y fiabilidad:** cancelación de PDF sin añadir cursos parciales y con aviso; progreso por página; límite del OCR de Windows ajustado a 2.600 px; cierre de imágenes tras leer; enlace al `.vcursos` conservado al recuperar autoguardado; recálculo de duplicados al eliminar cursos; diálogos Qt (`DontUseNativeDialog`) en lugar de nativos; tanteo previo a media resolución de los giros en OCR; fórmula dinámica en la columna «Observación» del Excel resumen.
+* **Criterios y tribunal:** corrección de horarios confundidos con duración («de 9 a 14 horas») y menciones al Ayuntamiento en el puesto del alumno; duración en minutos; «en colaboración con», discrepancias entre ECTS y horas y varias cifras de horas pasan a DUDOSO; detección de posibles duplicados aproximados; filtro «Solo dudosos», botón y atajo F3 «Siguiente dudoso», atajos V / D / N, tabla ordenable, botón «Exportar todo» y motor OCR en «Acerca de».
+* **Interfaz:** estilo unificado con el Anonimizador (fondo claro cálido, tarjetas redondeadas, parámetros plegables, acciones agrupadas y progreso integrado).
 
 ## 7. Pruebas
 

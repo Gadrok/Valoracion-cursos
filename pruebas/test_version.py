@@ -17,7 +17,8 @@ ok(comun_spec.VERSION == __version__, f"la compilación (comun_spec) usa {comun_
 # Archivos que nunca deben llevar un número de versión escrito a mano
 SIN_VERSION = ["empaquetar.py", "instalador/macos/instalar.sh", "instalador/macos/progreso.js",
                "instalador/macos/Instalar Valoración Cursos.applescript", "instalador/windows/instalar.ps1",
-               "instalador/windows/desinstalar.ps1", "instalador/macos/LEEME.txt", "instalador/windows/LEEME.txt"]
+               "instalador/windows/desinstalar.ps1", "instalador/macos/LEEME.txt", "instalador/windows/LEEME.txt",
+               ".github/workflows/compilar.yml", "pruebas/instalador_macos/simular.sh"]
 VERSION_FIJA = re.compile(r"(?<![\d.])[1-9]\.\d+\.\d+(?![\d.])")
 PERMITIDAS = {"0.13.10", "3.15.2"}  # uv y Python, no la app
 for rel in SIN_VERSION:

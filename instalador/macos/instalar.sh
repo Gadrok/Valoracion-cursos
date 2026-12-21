@@ -244,10 +244,13 @@ if [ "$MODO" = "paquete" ]; then
     # --noqtn: la copia no hereda la marca de cuarentena de la descarga (sólo esta app, nada más)
     ditto --noqtn "$APP_PRE" "$PREPARADA/$APP_BUNDLE" || fallo "No se pudo copiar la aplicación del paquete."
     APP_NUEVA="$PREPARADA/$APP_BUNDLE"
-    xattr -dr com.apple.quarantine "$APP_NUEVA" 2>/dev/null || true
+    xattr -cr "$APP_NUEVA" 2>/dev/null || true
+    estado 55 "Firmando la aplicación en este Mac…"
+    codesign --force --deep --sign - "$APP_NUEVA" || fallo "No se pudo firmar la aplicación."
     comprobar_cancelar
     # El .dmg se deja junto al instalador (o, si esa carpeta no admite escritura, en Descargas)
     CARPETA_DMG="$(dirname "$RECURSOS")"
+    [ "$(basename "$RECURSOS")" = "macos" ] && [ "$(basename "$CARPETA_DMG")" = "instalador" ] && CARPETA_DMG="$(dirname "$CARPETA_DMG")"
     [ -w "$CARPETA_DMG" ] || CARPETA_DMG="$HOME/Downloads"
 else
     # =========================== MODO CÓDIGO: compilación en este Mac ===========================
@@ -332,17 +335,35 @@ INFORME="$LOGDIR/autoprueba.txt"
 autoprueba "$APP_NUEVA" "$INFORME" || fallo "La autoprueba de la aplicación ha fallado."
 comprobar_cancelar
 if [ "$SOLO_COMPILAR" = 1 ]; then
+    # Medición real de arranque (2 aperturas; la segunda refleja el arranque en caliente)
+    ARR_LOG="$COMP/arranque.txt"
+    : > "$ARR_LOG"
+    for _ in 1 2; do
+        "$VENV/bin/python" -c '
+import os, subprocess, sys, time
+exe, out = sys.argv[1], sys.argv[2]
+env = dict(os.environ, QT_QPA_PLATFORM="offscreen", VC_MEDIR_ARRANQUE="2", VC_MEDIR_ARCHIVO=out + ".tmp")
+t0 = time.perf_counter()
+p = subprocess.run([exe], env=env, capture_output=True, text=True)
+dt = (time.perf_counter() - t0) * 1000
+print(f"ARRANQUE_MS={dt:.1f}", p.stdout.strip())
+' "$APP_NUEVA/Contents/MacOS/$EJECUTABLE" "$ARR_LOG" >> "$ARR_LOG" 2>&1 || true
+    done
+    rm -f "$ARR_LOG.tmp"
+    cat "$ARR_LOG"
     echo "Compilada y comprobada: $APP_NUEVA (informe: $INFORME)"
     echo "== Fin correcto · $(date) =="
     exit 0
 fi
 
 # --- Firma local (ad hoc) -------------------------------------------------------------------------------
-FASE="la firma"
-estado 85 "Firmando la aplicación en este Mac…"
-xattr -cr "$APP_NUEVA"
-codesign --force --deep --sign - "$APP_NUEVA" || fallo "No se pudo firmar la aplicación."
-codesign --verify --deep --strict "$APP_NUEVA" || echo "Aviso: la verificación estricta de la firma informa de incidencias (la app ya ha superado la autoprueba)."
+if [ "$MODO" = "codigo" ]; then
+    FASE="la firma"
+    estado 85 "Firmando la aplicación en este Mac…"
+    xattr -cr "$APP_NUEVA"
+    codesign --force --deep --sign - "$APP_NUEVA" || fallo "No se pudo firmar la aplicación."
+    codesign --verify --deep --strict "$APP_NUEVA" || echo "Aviso: la verificación estricta de la firma informa de incidencias (la app ya ha superado la autoprueba)."
+fi
 
 # --- Instalación en Aplicaciones (sustitución atómica) -----------------------------------------------
 FASE="la instalación en Aplicaciones"

@@ -2,37 +2,50 @@
 # Prueba del instalador de macOS en Linux: se ejecuta el instalar.sh REAL sustituyendo sólo las
 # herramientas exclusivas de macOS (osascript, codesign, hdiutil, ditto…) por simulaciones que
 # registran lo que reciben. La autoprueba de la app es real (Python 3.15 del entorno de pruebas).
-# Uso: simular.sh <escenario: exito|fallo_autoprueba|cancelar|incompleto> <python_315_con_dependencias>
+# Uso: simular.sh <escenario: exito|paquete|fallo_autoprueba|cancelar|incompleto> <python_315_con_dependencias>
 set -u
 ESC="$1"; PYREAL="$2"
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 PROYECTO="$(cd "$AQUI/../.." && pwd)"
+VERSION_APP="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$PROYECTO/valoracion/__init__.py" | head -1)"
 RAIZ="$(mktemp -d /tmp/vc_sim_XXXX)"
 STUB="$RAIZ/stubs"; mkdir -p "$STUB" "$RAIZ/home/Applications"
 REG="$RAIZ/llamadas.log"; : > "$REG"
 export HOME="$RAIZ/home" TMPDIR="$RAIZ/tmp"; mkdir -p "$TMPDIR"
 
 # --- Proyecto + instalador tal como irán en el ZIP descomprimido ---
-BASE="$RAIZ/Descargas/Valoracion Cursos 2.0.2 (macOS)"
+BASE="$RAIZ/Descargas/Valoracion Cursos $VERSION_APP (macOS)"
 mkdir -p "$BASE/instalador/macos"
-for f in app.py valoracion comun_spec.py ValoracionCursos.spec requirements.txt requirements-macos.lock pyproject.toml .python-version icono.icns icono.png; do
-    cp -R "$PROYECTO/$f" "$BASE/"
-done
 cp "$PROYECTO/instalador/macos/instalar.sh" "$PROYECTO/instalador/macos/progreso.js" "$BASE/instalador/macos/"
 cp "$PROYECTO/instalador/macos/Instalar Valoración Cursos.applescript" "$BASE/"
-[ "$ESC" = "incompleto" ] && rm -f "$BASE/app.py"
+if [ "$ESC" = "paquete" ]; then
+    # Paquete de entrega: trae la app precompilada (sin código fuente ni dependencias de compilación)
+    printf '%s\n' "$VERSION_APP" > "$BASE/instalador/macos/VERSION"
+    cp "$PROYECTO/icono.icns" "$BASE/instalador/macos/"
+    m="$BASE/instalador/macos/app/Valoración Cursos.app/Contents/MacOS"
+    mkdir -p "$m"
+    printf '#!/bin/bash\n[ "$SIM_FALLO" = autoprueba ] && { echo "SELFTEST FALLO: simulado"; exit 1; }\ncd "%s" && exec "%s" app.py "$@"\n' "$PROYECTO" "$PYREAL" > "$m/Valoracion Cursos"
+    chmod +x "$m/Valoracion Cursos"
+else
+    for f in app.py valoracion comun_spec.py ValoracionCursos.spec requirements.txt requirements-macos.lock pyproject.toml .python-version icono.icns icono.png; do
+        cp -R "$PROYECTO/$f" "$BASE/"
+    done
+    [ "$ESC" = "incompleto" ] && rm -f "$BASE/app.py"
+fi
 # Versión anterior instalada (debe sustituirse sólo si todo va bien)
 mkdir -p "$HOME/Applications/Valoración Cursos.app/Contents"; echo "1.6" > "$HOME/Applications/Valoración Cursos.app/VERSION_ANTERIOR"
 
 # --- Simulaciones de herramientas de macOS ---
 mk() { printf '#!/bin/bash\n%s\n' "$2" > "$STUB/$1"; chmod +x "$STUB/$1"; }
+TESS_BIN="$(command -v tesseract 2>/dev/null || true)"
+[ -n "$TESS_BIN" ] && ln -s "$TESS_BIN" "$STUB/tesseract"
 mk uname 'if [ "${1:-}" = "-m" ]; then echo arm64; else /bin/uname "$@"; fi'
 mk sw_vers 'if [ "${1:-}" = "-productVersion" ]; then echo 27.1; else printf "ProductName:\tmacOS\nProductVersion:\t27.1\n"; fi'
 mk codesign "echo \"codesign \$*\" >> '$REG'"
 mk xattr "echo \"xattr \$*\" >> '$REG'"
 mk mdimport "echo \"mdimport \$*\" >> '$REG'"
 mk open "echo \"open \$*\" >> '$REG'"
-mk ditto 'mkdir -p "$(dirname "$2")"; cp -R "$1" "$2"'
+mk ditto 'args=(); for a in "$@"; do case "$a" in --noqtn) ;; *) args+=("$a");; esac; done; mkdir -p "$(dirname "${args[1]}")"; cp -R "${args[0]}" "${args[1]}"'
 mk rsync 'args=(); salta=0; for a in "$@"; do if [ $salta = 1 ]; then salta=0; continue; fi; case "$a" in --exclude) salta=1;; -*) ;; *) args+=("$a");; esac; done; mkdir -p "${args[1]}"; cp -a "${args[0]}". "${args[1]}"'
 mk hdiutil "echo \"hdiutil \$*\" >> '$REG'; for a in \"\$@\"; do last=\"\$a\"; done; echo DMG > \"\$last\""
 # curl: comprobación de red, descarga de uv (paquete simulado) y su huella
@@ -78,7 +91,7 @@ if [ "\$1" = "-l" ]; then
     l="\$(cat "\$est" 2>/dev/null)"
     if [ -n "\$l" ] && [ "\$l" != "\$vistos" ]; then echo "VENTANA \$l" >> '$REG'; vistos="\$l"; fi
     if [ -n "\${SIM_CANCELAR_EN:-}" ] && [[ "\$l" == *"\$SIM_CANCELAR_EN"* ]]; then echo 1 > "\$est.cancelar"; fi
-    case "\$l" in FIN*|ERROR*|SALIR*) break;; esac
+    case "\$l" in FIN*|ERROR*|CANCELADO*|SALIR*) break;; esac
     sleep 0.2
   done; exit 0
 fi
@@ -105,5 +118,5 @@ echo "APP_NUEVA_INSTALADA=$([ -x "$APP_FINAL/Contents/MacOS/Valoracion Cursos" ]
 echo "RESTOS_TEMPORALES=$(ls -A "$HOME/Applications" | grep -c '^\.')"
 echo "DMG=$(find "$RAIZ" -name '*.dmg' | head -1)"
 echo "REGISTRO=$(ls "$HOME/Library/Logs/ValoracionCursos/" 2>/dev/null | head -1)"
-echo "--- ventana:"; grep '^VENTANA' "$REG" | cut -c1-110
-echo "--- avisos y diálogos:"; grep -E '^APPLESCRIPT|^open|^osascript -e' "$REG" | cut -c1-160
+echo "--- ventana:"; grep '^VENTANA' "$REG" | cut -c1-120
+echo "--- avisos y diálogos:"; grep -E '^APPLESCRIPT|^open|^osascript -e|^codesign' "$REG" | cut -c1-160
