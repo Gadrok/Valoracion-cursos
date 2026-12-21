@@ -339,7 +339,7 @@ def _tarjeta():
 
 # ----------------------------------------------------------------------------
 class Ventana(QMainWindow):
-    def __init__(self):
+    def __init__(self, *, diagnostico=False):
         super().__init__()
         self.setWindowTitle(APP_NOMBRE)
         self.resize(1440, 900)
@@ -362,9 +362,11 @@ class Ventana(QMainWindow):
         self._timer_nombre.setSingleShot(True)
         self._timer_nombre.timeout.connect(self._reverificar_nombre)
         # Tareas de preparación aplazadas: la ventana se pinta primero
-        QTimer.singleShot(150, self._recuperar)
-        QTimer.singleShot(1500, self._comprobar_ocr)
-        QTimer.singleShot(4000, limpiar_extractos)
+        self._diagnostico = diagnostico
+        if not diagnostico:
+            QTimer.singleShot(150, self._recuperar)
+            QTimer.singleShot(1500, self._comprobar_ocr)
+            QTimer.singleShot(4000, limpiar_extractos)
 
     # ---------------- construcción
     def _construir(self):
@@ -1460,6 +1462,8 @@ class Ventana(QMainWindow):
         os.replace(tmp, ruta)
 
     def _autoguardar(self):
+        if self._diagnostico:
+            return
         datos = self._datos_proyecto()
         try:
             # El autoguardado recuerda además a qué proyecto pertenece (para recuperarlo enlazado)
@@ -1667,7 +1671,7 @@ def main():
     if ico:
         app.setWindowIcon(QIcon(ico))
     aplicar_tema(app)
-    w = Ventana()
+    w = Ventana(diagnostico=bool(os.environ.get("VC_MEDIR_ARRANQUE")))
     app.ventana = w
     w.show()
     # Después de mostrar la ventana: traducción de los diálogos estándar (antes del primer diálogo)

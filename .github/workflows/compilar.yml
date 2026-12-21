@@ -18,8 +18,9 @@ on:
 jobs:
   macos:
     runs-on: macos-15
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Compilar y pasar autoprueba
         run: ./instalador/macos/instalar.sh --solo-compilar --no-interactivo
@@ -39,55 +40,29 @@ jobs:
           ditto -xk entrega/*.zip /tmp/prueba_zip_mac
           CARPETA="$(find /tmp/prueba_zip_mac -maxdepth 1 -mindepth 1 -type d | head -1)"
           "$CARPETA/instalador/macos/instalar.sh" --no-interactivo
-          ls -la "$HOME/Applications/Valoración Cursos.app" /Applications/Valoración\ Cursos.app 2>/dev/null || true
+          test -s "$CARPETA/Valoración Cursos $(cat "$CARPETA/instalador/macos/VERSION").dmg"
           cat "$HOME/Library/Logs/ValoracionCursos/autoprueba-instalada.txt"
 
-      - name: Medir OCR de Apple Vision (secuencial frente a paralelo) y pruebas de código
+      - name: Comprobar scripts, versión y OCR de Apple Vision
         run: |
-          .venv/bin/python - <<'PY'
-          import os, tempfile, time
-          from concurrent.futures import ThreadPoolExecutor
-          from PIL import Image, ImageDraw
-          from valoracion import motor
-
-          img = Image.new("RGB", (1400, 900), "white")
-          d = ImageDraw.Draw(img)
-          for i in range(10):
-              d.text((60, 60 + i * 70), f"AYUNTAMIENTO DE BENALMADENA Curso de Igualdad {20 + i} horas", fill="black")
-          tmp = tempfile.mkdtemp()
-          rutas = []
-          for i in range(8):
-              p = os.path.join(tmp, f"p{i}.png")
-              img.save(p)
-              rutas.append(p)
-          t0 = time.perf_counter()
-          for p in rutas:
-              with Image.open(p) as im:
-                  motor._ocr_pil(im)
-          t_seq = time.perf_counter() - t0
-          t0 = time.perf_counter()
-          with ThreadPoolExecutor(max_workers=4) as ex:
-              def _uno(p):
-                  with Image.open(p) as im:
-                      return motor._ocr_pil(im.copy())
-              list(ex.map(_uno, rutas))
-          t_par = time.perf_counter() - t0
-          print(f"OCR Apple Vision (8 imgs): secuencial={t_seq:.2f}s  paralelo4={t_par:.2f}s")
-          PY
+          osacompile -o "$RUNNER_TEMP/Instalar.scpt" instalador/macos/*.applescript
+          osacompile -l JavaScript -o "$RUNNER_TEMP/Progreso.scpt" instalador/macos/progreso.js
           .venv/bin/python pruebas/test_version.py
+          .venv/bin/python pruebas/medir_ocr.py
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Valoracion-Cursos-macOS
-          path: |
-            entrega/*.zip
-            .compilacion/autoprueba.txt
-            .compilacion/arranque.txt
+          path: entrega/*.zip
+          if-no-files-found: error
 
   windows:
     runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Compilar y pasar autoprueba
         shell: powershell
@@ -119,25 +94,26 @@ jobs:
 
       - name: Pruebas de versión en Windows
         shell: powershell
-        run: .\.venv\Scripts\python.exe pruebas\test_version.py
+        run: |
+          .\.venv\Scripts\python.exe pruebas\test_version.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\.venv\Scripts\python.exe pruebas\medir_ocr.py
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Valoracion-Cursos-Windows
-          path: |
-            entrega\*.zip
-            .compilacion\autoprueba.txt
-            .compilacion\arranque.txt
+          path: entrega/*.zip
+          if-no-files-found: error
 
   release:
     needs: [macos, windows]
-    if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.publicar_release == true
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.publicar_release == true
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
         with:
           path: artefactos
           merge-multiple: true
@@ -146,14 +122,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' valoracion/__init__.py | head -1)"
-          TAG="${GITHUB_REF_NAME}"
-          if [[ "$TAG" != v* ]]; then TAG="v$VERSION"; fi
-          ls -lh artefactos/*.zip
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" artefactos/*.zip --clobber
-          else
-            gh release create "$TAG" artefactos/*.zip \
-              --target "${GITHUB_SHA}" \
-              --title "Valoración de Cursos $VERSION" \
-              --notes "Paquetes precompilados para macOS (Apple Silicon) y Windows (64 bits) de la versión $VERSION."
-          fi
+          TAG="v$VERSION"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$TAG" ]]; then exit 1; fi
+          test -s "artefactos/Valoracion Cursos $VERSION (macOS).zip"
+          test -s "artefactos/Valoracion Cursos $VERSION (Windows).zip"
+          gh release create "$TAG" artefactos/*.zip --target "$GITHUB_SHA" \
+            --title "Valoración de Cursos $VERSION" --notes-file docs/NOTAS_VERSION.md

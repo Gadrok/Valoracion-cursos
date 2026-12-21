@@ -95,8 +95,7 @@ function Ruta-Icono {
 # =====================================================================================
 function Quitar-Instalacion {
     Get-Process -Name 'Valoracion Cursos' -ErrorAction SilentlyContinue | ForEach-Object {
-        $null = $_.CloseMainWindow()
-        if (-not $_.WaitForExit(10000)) { $_.Kill() }
+        Fallar 'Guarda el trabajo y cierra Valoración Cursos antes de continuar.'
     }
     foreach ($ruta in @($ACCESO_MENU, $ACCESO_ESCRITORIO)) {
         if (Test-Path -LiteralPath $ruta) { Remove-Item -LiteralPath $ruta -Force }
@@ -152,7 +151,9 @@ function Ejecutar {
     Log "    > $(Split-Path $Programa -Leaf) $linea"
     $tmp = Join-Path $env:TEMP ('vc-' + [guid]::NewGuid().ToString('N'))
     $wd = if (Test-Path -LiteralPath $script:Trabajo) { $script:Trabajo } else { $env:TEMP }
-    $p = Start-Process -FilePath $Programa -ArgumentList $linea -WorkingDirectory $wd -NoNewWindow `
+    $opciones = @{}
+    if ($linea) { $opciones.ArgumentList = $linea }
+    $p = Start-Process -FilePath $Programa @opciones -WorkingDirectory $wd -NoNewWindow `
         -PassThru -RedirectStandardOutput "$tmp.out" -RedirectStandardError "$tmp.err"
     $null = $p.Handle   # necesario en PowerShell 5.1 para poder leer ExitCode al terminar
     $cancelado = $false
@@ -230,11 +231,17 @@ function Comprobar-Autoprueba([string]$ejecutableExe, [string]$informe, [string]
     $env:QT_QPA_PLATFORM = 'offscreen'
     try {
         Comprobar-Cancelacion
-        $linea = Citar $informe
+        $linea = '--selftest ' + (Citar $informe)
+        $reloj = [Diagnostics.Stopwatch]::StartNew()
         $p = Start-Process -FilePath $ejecutableExe -ArgumentList $linea -WorkingDirectory (Split-Path $ejecutableExe) `
             -NoNewWindow -PassThru
         $null = $p.Handle
         while (-not $p.WaitForExit(300)) {
+            if ($reloj.Elapsed.TotalSeconds -ge 120) {
+                $p.Kill()
+                $p.WaitForExit()
+                Fallar "La $etiqueta no terminó en dos minutos."
+            }
             if ($Cancelar -and (Test-Path -LiteralPath $Cancelar)) {
                 & taskkill.exe /T /F /PID $p.Id 2>&1 | Out-Null
                 $p.WaitForExit()
@@ -249,7 +256,7 @@ function Comprobar-Autoprueba([string]$ejecutableExe, [string]$informe, [string]
     if ($texto.Trim()) {
         Log (($texto.TrimEnd() -split "`r?`n" | ForEach-Object { "      $_" }) -join "`r`n")
     }
-    if ($codigo -eq 2 -or $texto -match 'OCR no disponible') {
+    if ($codigo -eq 2 -and $texto -match 'SELFTEST OK') {
         Aviso 'Windows no tiene el OCR en español: los escaneados se leen peor. Instálalo en Configuración > Hora e idioma > Idioma y región > Español (España) > Opciones de idioma > Reconocimiento óptico de caracteres.'
     } elseif ($codigo -ne 0 -or $texto -notmatch 'SELFTEST OK') {
         $motivo = ($texto -split "`r?`n" | Where-Object { $_ -match 'FALLO|Error' } | Select-Object -First 1)
@@ -299,7 +306,7 @@ function Instalar {
         }
     }
 
-    Desbloquear-Archivos $RAIZ_PAQUETE
+    if ($ES_PAQUETE) { Desbloquear-Archivos $APP_PRE }
     New-Item -ItemType Directory -Force -Path $LOGS | Out-Null
 
     if ($ES_PAQUETE) {
@@ -379,6 +386,7 @@ function Instalar {
         New-Item -ItemType Directory -Force -Path $comp | Out-Null
         Paso 'Comprobando el código fuente'
         $infCodigo = Join-Path $comp 'autoprueba-codigo.txt'
+        if (Test-Path -LiteralPath $infCodigo) { Remove-Item -LiteralPath $infCodigo -Force }
         $env:QT_QPA_PLATFORM = 'offscreen'
         try {
             $null = Ejecutar $PY @('app.py', '--selftest', $infCodigo) '' -SinComprobar
@@ -418,7 +426,8 @@ function Instalar {
             $env:VC_MEDIR_ARRANQUE = '2'
             $env:VC_MEDIR_ARCHIVO = $arrTmp
             $t0 = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-            $null = Ejecutar $EXE @() '' -SinComprobar
+            $null = Ejecutar $EXE @() 'Error al medir el arranque.'
+            if (-not (Test-Path -LiteralPath $arrTmp)) { Fallar 'La ventana no llegó a abrirse.' }
             $dt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - $t0
             Add-Content -Path $arrLog -Value ("ARRANQUE_MS={0:F1}" -f $dt) -Encoding UTF8
         }
@@ -436,14 +445,14 @@ function Instalar {
     Paso 'Instalando en Programas'
     Comprobar-Cancelacion
     Get-Process -Name 'Valoracion Cursos' -ErrorAction SilentlyContinue | ForEach-Object {
-        $null = $_.CloseMainWindow()
-        if (-not $_.WaitForExit(10000)) { $_.Kill() }
+        Fallar 'Guarda el trabajo y cierra Valoración Cursos antes de continuar.'
     }
     $nueva = "$DESTINO.instalando"
     $anterior = "$DESTINO.anterior"
     New-Item -ItemType Directory -Force -Path $DESTINO_BASE | Out-Null
     foreach ($d in @($nueva, $anterior)) { if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force } }
     Copy-Item -LiteralPath $CARPETA -Destination $nueva -Recurse
+    Comprobar-Cancelacion
     $desinstOrigen = Join-Path $DIR_INST 'desinstalar.ps1'
     if (Test-Path -LiteralPath $desinstOrigen) {
         Copy-Item -LiteralPath $desinstOrigen -Destination (Join-Path $nueva 'desinstalar.ps1') -Force
@@ -462,6 +471,8 @@ function Instalar {
 
     # -- Accesos, asociación .vcursos y Configuración > Aplicaciones ------------------------------
     Paso 'Creando accesos y registrando la app'
+    Comprobar-Cancelacion
+    Progreso 'BLOQUEO'
     Crear-Acceso $ACCESO_MENU $EXE_INSTALADO
     Ok 'Acceso en el menú Inicio'
     if ($Escritorio -or (Test-Path -LiteralPath $ACCESO_ESCRITORIO)) {
@@ -564,7 +575,7 @@ function Mostrar-Ventana {
         Registro = Join-Path $LOGS "instalacion-$marca.log"
         Progreso = Join-Path $env:TEMP "vc-progreso-$marca.txt"
         Cancelar = Join-Path $env:TEMP "vc-cancelar-$marca"
-        Proceso = $null; Inicio = $null; Fin = $false; Leidas = 0; Exe = ''; Aviso = $null
+        Proceso = $null; Inicio = $null; Fin = $false; Leidas = 0; SalidaDetectada = $false; Exe = ''; Aviso = $null
     }
 
     $fuente = New-Object System.Drawing.Font('Segoe UI', 9.5)
@@ -636,7 +647,8 @@ function Mostrar-Ventana {
         $estado.Fin = $true
         $temporizador.Stop()
         $barra.Style = 'Continuous'
-        $secundario.Visible = $false
+        $secundario.Text = 'Ver registro'
+        $secundario.Enabled = $true
         $boton.Enabled = $true
         $partes = $linea -split '\|'
         switch ($partes[1]) {
@@ -685,6 +697,8 @@ function Mostrar-Ventana {
                 $barra.Maximum = [int]$p[2] * 10
                 $barra.Value = [Math]::Min($barra.Maximum, ([int]$p[1] - 1) * 10)
                 $texto.Text = "Paso $($p[1]) de $($p[2]): $($p[3])"
+            } elseif ($l -eq 'BLOQUEO') {
+                $secundario.Enabled = $false
             } elseif ($l.StartsWith('FIN|')) {
                 $estado.Leidas = $lineas.Count
                 & $terminar $l
@@ -695,7 +709,7 @@ function Mostrar-Ventana {
         $transcurrido = (Get-Date) - $estado.Inicio
         $detalle.Text = ('Tiempo transcurrido: {0:m\:ss}' -f $transcurrido)
         if ($estado.Proceso.HasExited -and -not $estado.Fin) {
-            Start-Sleep -Milliseconds 300
+            if (-not $estado.SalidaDetectada) { $estado.SalidaDetectada = $true; return }
             if (-not $estado.Fin) { & $terminar 'FIN|ERROR|El instalador se ha detenido de forma inesperada.' }
         }
     })
@@ -730,8 +744,8 @@ function Mostrar-Ventana {
                 $r = [System.Windows.Forms.MessageBox]::Show($form, "$APP está abierto. ¿Lo cierro para poder actualizarlo?", $APP, 'YesNo', 'Question')
                 if ($r -ne 'Yes') { return }
                 $abierta | ForEach-Object { $null = $_.CloseMainWindow() }
-                Start-Sleep -Seconds 2
-                Get-Process -Name 'Valoracion Cursos' -ErrorAction SilentlyContinue | Stop-Process -Force
+                $texto.Text = 'Cuando hayas guardado y cerrado la aplicación, vuelve a pulsar Instalar.'
+                return
             }
             & $empezar
         } else {
@@ -747,7 +761,7 @@ function Mostrar-Ventana {
         param($s, $e)
         if ($estado.Proceso -ne $null -and -not $estado.Fin) {
             $e.Cancel = $true
-            if (-not (Test-Path -LiteralPath $estado.Cancelar)) { & $pedirCancelar }
+            if ($secundario.Enabled -and -not (Test-Path -LiteralPath $estado.Cancelar)) { & $pedirCancelar }
         }
     })
     $form.Add_FormClosed({

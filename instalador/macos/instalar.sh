@@ -140,6 +140,9 @@ limpiar() {
 }
 
 restaurar_anterior() {
+    if [ "${COPIA_INSTALADA:-0}" = 1 ]; then
+        rm -rf "$DEST/$APP_BUNDLE"
+    fi
     if [ -n "$ANTERIOR_TMP" ] && [ -d "$ANTERIOR_TMP" ]; then
         [ -d "$DEST/$APP_BUNDLE" ] && rm -rf "$DEST/$APP_BUNDLE"
         mv "$ANTERIOR_TMP" "$DEST/$APP_BUNDLE" && echo "Versión anterior restaurada."
@@ -187,10 +190,11 @@ comprobar_cancelar() { [ -f "$CANCELAR" ] && fallo "Instalación cancelada."; re
 # autoprueba <app> <informe>: 0 correcto; el informe queda en el registro
 autoprueba() {
     local codigo
+    rm -f "$2"
     QT_QPA_PLATFORM=offscreen "$1/Contents/MacOS/$EJECUTABLE" --selftest "$2"
     codigo=$?
     sed 's/^/    /' "$2" 2>/dev/null
-    return $codigo
+    [ "$codigo" = 0 ] && grep -q "^SELFTEST OK" "$2"
 }
 
 # Procesos de la app instalada (patrón anclado a su ruta: nunca otro programa ni la autoprueba)
@@ -278,8 +282,9 @@ else
     HERR="$TRABAJO/.herramientas"
     COMP="$TRABAJO/.compilacion"
     mkdir -p "$HERR/bin" "$COMP"
-    export UV_PYTHON_INSTALL_DIR="$HERR/python" UV_CACHE_DIR="$HERR/cache" UV_PYTHON_PREFERENCE=only-managed \
+    export UV_PYTHON_INSTALL_DIR="$HERR/python" UV_CACHE_DIR="$HERR/cache" \
            UV_MANAGED_PYTHON=1 UV_NO_CONFIG=1 UV_NO_PROGRESS=1 UV_LINK_MODE=copy
+    unset UV_PYTHON_PREFERENCE VIRTUAL_ENV PYTHONHOME PYTHONPATH UV_SYSTEM_PYTHON UV_PYTHON
     PY_VERSION="$(tr -d '[:space:]' < "$TRABAJO/.python-version")"
     CARPETA_DMG="$TRABAJO"
 
@@ -344,10 +349,14 @@ import os, subprocess, sys, time
 exe, out = sys.argv[1], sys.argv[2]
 env = dict(os.environ, QT_QPA_PLATFORM="offscreen", VC_MEDIR_ARRANQUE="2", VC_MEDIR_ARCHIVO=out + ".tmp")
 t0 = time.perf_counter()
-p = subprocess.run([exe], env=env, capture_output=True, text=True)
+if os.path.exists(out + ".tmp"):
+    os.remove(out + ".tmp")
+p = subprocess.run([exe], env=env, capture_output=True, text=True, timeout=60, check=True)
+if not os.path.exists(out + ".tmp"):
+    sys.exit("No llegó a abrirse la ventana")
 dt = (time.perf_counter() - t0) * 1000
 print(f"ARRANQUE_MS={dt:.1f}", p.stdout.strip())
-' "$APP_NUEVA/Contents/MacOS/$EJECUTABLE" "$ARR_LOG" >> "$ARR_LOG" 2>&1 || true
+' "$APP_NUEVA/Contents/MacOS/$EJECUTABLE" "$ARR_LOG" >> "$ARR_LOG" 2>&1 || fallo "No se pudo medir el arranque."
     done
     rm -f "$ARR_LOG.tmp"
     cat "$ARR_LOG"
@@ -375,7 +384,7 @@ if ! [ -w "$DEST" ]; then DEST="$HOME/Applications"; mkdir -p "$DEST"; fi
 if pgrep -f "$PATRON_APP" >/dev/null 2>&1; then
     osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null 2>&1
     for _ in $(seq 1 15); do pgrep -f "$PATRON_APP" >/dev/null || break; sleep 1; done
-    pkill -f "$PATRON_APP" 2>/dev/null
+    pgrep -f "$PATRON_APP" >/dev/null && fallo "Guarda el trabajo y cierra Valoración Cursos antes de instalar."
 fi
 NUEVO_TMP="$DEST/.Valoracion Cursos.nuevo.app"
 ANTERIOR_TMP="$DEST/.Valoracion Cursos.anterior.app"
@@ -389,6 +398,7 @@ fi
 mv "$NUEVO_TMP" "$DEST/$APP_BUNDLE" || fallo "No se pudo colocar la nueva versión en $DEST."
 NUEVO_TMP=""
 FINAL="$DEST/$APP_BUNDLE"
+COPIA_INSTALADA=1
 
 # --- Autoprueba de la copia instalada (si falla, vuelve la versión anterior) ------------------------
 FASE="la comprobación de la app instalada"
@@ -399,6 +409,7 @@ autoprueba "$FINAL" "$LOGDIR/autoprueba-instalada.txt" || fallo "La aplicación 
 if [ "$DEST" = "/Applications" ] && [ -d "$HOME/Applications/$APP_BUNDLE" ]; then
     rm -rf "$HOME/Applications/$APP_BUNDLE" && echo "Eliminada la copia antigua de ~/Applications."
 fi
+COPIA_INSTALADA=0
 touch "$FINAL"
 
 # --- Launchpad y Spotlight ---------------------------------------------------------------------------------

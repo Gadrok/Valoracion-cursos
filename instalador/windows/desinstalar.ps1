@@ -7,10 +7,14 @@ $AppNombre = 'Valoración Cursos'
 $r = [System.Windows.Forms.MessageBox]::Show("¿Desinstalar $AppNombre?`n`nTus ajustes y proyectos guardados se conservan.",
                                              "Desinstalar $AppNombre", 'YesNo', 'Question')
 if ($r -ne 'Yes') { exit 0 }
-$destino = Split-Path -Parent $PSCommandPath
+$destino = Join-Path $env:LOCALAPPDATA 'Programs\Valoracion Cursos'
+if ((Split-Path -Parent $PSCommandPath) -ne $destino) { exit 1 }
 Get-Process -Name 'Valoracion Cursos' -ErrorAction SilentlyContinue | ForEach-Object {
     $null = $_.CloseMainWindow()
-    if (-not $_.WaitForExit(10000)) { $_.Kill() }
+    if (-not $_.WaitForExit(10000)) {
+        [System.Windows.Forms.MessageBox]::Show("Guarda el trabajo y cierra la aplicación antes de desinstalar.") | Out-Null
+        exit 1
+    }
 }
 foreach ($acceso in @(
     (Join-Path ([Environment]::GetFolderPath('Programs')) "$AppNombre.lnk"),

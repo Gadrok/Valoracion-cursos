@@ -71,8 +71,7 @@ def _selftest():
         from valoracion import gui
         app = QApplication.instance() or QApplication([sys.argv[0]])
         gui.aplicar_tema(app)
-        v = gui.Ventana()
-        v._recuperar = lambda: None
+        v = gui.Ventana(diagnostico=True)
         v.close()
         print("Ventana: correcto")
     except Exception as e:

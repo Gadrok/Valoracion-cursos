@@ -32,7 +32,7 @@ def copiar_app_mac(origen, destino):
 
 
 def texto_windows(origen, destino, bom=True):
-    s = open(origen, encoding="utf-8").read().replace("\r\n", "\n").replace("\n", "\r\n")
+    s = open(origen, encoding="utf-8-sig").read().replace("\r\n", "\n").replace("\n", "\r\n")
     os.makedirs(os.path.dirname(destino), exist_ok=True)
     with open(destino, "w", encoding="utf-8-sig" if bom else "utf-8", newline="") as f:
         f.write(s)
