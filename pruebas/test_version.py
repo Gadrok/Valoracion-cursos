@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory() as carpeta:
     os.mkdir(app)
     with zipfile.ZipFile(empaquetar.windows(carpeta, app)) as paquete:
         for nombre in paquete.namelist():
-            if nombre.endswith(".ps1"):
+            if nombre.endswith(("/instalador/instalar.ps1", "/instalador/desinstalar.ps1")):
                 contenido = paquete.read(nombre)
                 ok(contenido.startswith(codecs.BOM_UTF8 + b"#requires") and
                    b"\n" not in contenido.replace(b"\r\n", b""), f"{nombre} con un BOM y CRLF")

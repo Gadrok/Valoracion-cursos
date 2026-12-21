@@ -269,7 +269,7 @@ class ZonaArrastre(QFrame):
         super().__init__()
         self.setObjectName("drop")
         self.setAcceptDrops(True)
-        self.setMinimumHeight(58)
+        self.setMinimumHeight(42)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(10, 6, 10, 6)
         heic = ", HEIC" if ".heic" in motor.EXT_SOPORTADAS else ""
@@ -342,7 +342,9 @@ class Ventana(QMainWindow):
     def __init__(self, *, diagnostico=False):
         super().__init__()
         self.setWindowTitle(APP_NOMBRE)
-        self.resize(1440, 900)
+        area = self.screen().availableGeometry()
+        self.resize(min(1440, area.width() - 40), min(900, area.height() - 70))
+        self._diagnostico = diagnostico
         self.settings = QSettings("RRHH", "ValoracionCursos")
         self.cfg = Config()
         self._cargar_cfg()
@@ -362,7 +364,6 @@ class Ventana(QMainWindow):
         self._timer_nombre.setSingleShot(True)
         self._timer_nombre.timeout.connect(self._reverificar_nombre)
         # Tareas de preparación aplazadas: la ventana se pinta primero
-        self._diagnostico = diagnostico
         if not diagnostico:
             QTimer.singleShot(150, self._recuperar)
             QTimer.singleShot(1500, self._comprobar_ocr)
@@ -432,6 +433,7 @@ class Ventana(QMainWindow):
         self.b_param.clicked.connect(lambda: self._mostrar_parametros(not self.panel_param.isVisible()))
         cab.addWidget(self.b_param)
         self.lb_resumen_param = QLabel()
+        self.lb_resumen_param.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self.lb_resumen_param.setObjectName("resumenParam")
         cab.addWidget(self.lb_resumen_param, 1)
         ltp.addLayout(cab)
@@ -447,23 +449,24 @@ class Ventana(QMainWindow):
         self.s_min = QDoubleSpinBox(); self.s_min.setDecimals(1); self.s_min.setRange(0, 1000)
         self.s_min.setValue(self.cfg.horas_minimas); self.s_min.setSpecialValueText("Sin mínimo"); self.s_min.setMinimumWidth(120)
         self.c_sep = QComboBox()
-        self.c_sep.addItem("Automática (detecta varios certificados en un PDF)", "auto")
+        self.c_sep.addItem("Automática", "auto")
         self.c_sep.addItem("Un curso por archivo", "archivo")
         self.c_sep.addItem("Un curso por página", "pagina")
         self.c_sep.setCurrentIndex(max(0, self.c_sep.findData(self.cfg.separacion)))
-        self.ch_ocr = QCheckBox("Forzar OCR en todas las páginas")
+        self.ch_ocr = QCheckBox("Forzar OCR")
         self.ch_ocr.setChecked(self.cfg.forzar_ocr)
         self.ch_ocr.setToolTip("Útil para lotes de escaneos con capa de texto defectuosa. Más lento.")
         b_claves = QPushButton("Funciones de la plaza…")
         b_claves.clicked.connect(self.editar_claves)
         g.addWidget(QLabel("Convocatoria"), 0, 0); g.addWidget(self.e_conv, 0, 1, 1, 3)
         g.addWidget(QLabel("Puntos por hora"), 0, 4); g.addWidget(self.s_valor, 0, 5)
-        g.addWidget(QLabel("Puntuación máxima"), 0, 6); g.addWidget(self.s_tope, 0, 7)
+        g.addWidget(QLabel("Máximo"), 0, 6); g.addWidget(self.s_tope, 0, 7)
         g.addWidget(QLabel("Separación de PDF"), 1, 0); g.addWidget(self.c_sep, 1, 1)
         g.addWidget(self.ch_ocr, 1, 2)
         g.addWidget(b_claves, 1, 3)
-        g.addWidget(QLabel("Horas mínimas por curso"), 1, 4); g.addWidget(self.s_min, 1, 5)
+        g.addWidget(QLabel("Mínimo de horas"), 1, 4); g.addWidget(self.s_min, 1, 5)
         self.lb_carpeta = QLabel()
+        self.lb_carpeta.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self.lb_carpeta.setObjectName("tenue")
         g.addWidget(self.lb_carpeta, 1, 6, 1, 2)
         g.setColumnStretch(1, 2)
@@ -483,10 +486,12 @@ class Ventana(QMainWindow):
         izq = QWidget(); li = QVBoxLayout(izq); li.setContentsMargins(0, 0, 8, 0)
         t = QLabel("ASPIRANTES"); t.setObjectName("seccion"); li.addWidget(t)
         self.lista = QListWidget()
+        self.lista.setWordWrap(True)
+        self.lista.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.lista.currentRowChanged.connect(self._sel_aspirante)
         li.addWidget(self.lista, 1)
         hb = QHBoxLayout()
-        b = QPushButton("+ Nuevo aspirante"); b.setObjectName("primario"); b.clicked.connect(self.nuevo_aspirante)
+        b = QPushButton("+ Nuevo"); b.setToolTip("Nuevo aspirante"); b.setObjectName("primario"); b.clicked.connect(self.nuevo_aspirante)
         hb.addWidget(b)
         b = QPushButton("Eliminar"); b.clicked.connect(self.eliminar_aspirante); hb.addWidget(b)
         li.addLayout(hb)
@@ -517,13 +522,13 @@ class Ventana(QMainWindow):
                                                  ("Curso manual", self.curso_manual, None)]))
         hb.addWidget(self._boton_menu("Documento", [("Abrir las páginas del curso", self.abrir_documento, "Ctrl+Return"),
                                                     ("Abrir el original completo", self.abrir_original, None)]))
-        for txt, fn in [("Eliminar curso", self.eliminar_cursos), ("Reaplicar criterios", self.reaplicar)]:
-            b = QPushButton(txt); b.clicked.connect(fn); hb.addWidget(b)
+        hb.addWidget(self._boton_menu("Cursos", [("Reaplicar criterios", self.reaplicar, None),
+                                                ("Eliminar curso", self.eliminar_cursos, None)]))
         hb.addStretch(1)
         self.ch_dudosos = QCheckBox("Solo dudosos")
         self.ch_dudosos.toggled.connect(lambda _: self._aplicar_filtro())
         hb.addWidget(self.ch_dudosos)
-        b = QPushButton("Siguiente dudoso"); b.setToolTip("Ir al siguiente curso DUDOSO (F3)")
+        b = QPushButton("Siguiente (F3)"); b.setToolTip("Ir al siguiente curso DUDOSO (F3)")
         b.clicked.connect(self.siguiente_dudoso); hb.addWidget(b)
         a = QAction(self); a.setShortcut("F3"); a.triggered.connect(self.siguiente_dudoso); self.addAction(a)
         sep = QFrame(); sep.setFrameShape(QFrame.VLine); sep.setStyleSheet("color:#e5e5e0"); hb.addWidget(sep)
@@ -545,7 +550,7 @@ class Ventana(QMainWindow):
         self.tabla.setWordWrap(False)
         self.tabla.setItemDelegateForColumn(C_DEC, DelegadoDecision(self.tabla))
         h = self.tabla.horizontalHeader()
-        anchos = {C_N: 38, C_DEC: 112, C_PROP: 116, C_DEN: 310, C_ENT: 210, C_H: 54, C_ECTS: 48, C_HC: 62,
+        anchos = {C_N: 38, C_DEC: 136, C_PROP: 124, C_DEN: 266, C_ENT: 184, C_H: 58, C_ECTS: 50, C_HC: 82,
                   C_PTS: 62, C_MAT: 200, C_MOT: 420, C_ARCH: 170, C_PAG: 44}
         for c, w in anchos.items():
             self.tabla.setColumnWidth(c, w)
@@ -585,21 +590,23 @@ class Ventana(QMainWindow):
 
         pie = QHBoxLayout()
         self.lb_tot = QLabel(); self.lb_tot.setObjectName("totales")
+        self.lb_tot.setWordWrap(True)
         pie.addWidget(self.lb_tot, 1)
-        b = QPushButton("Exportar Excel del aspirante"); b.setObjectName("primario")
+        b = QPushButton("Excel del aspirante"); b.setObjectName("primario")
         b.clicked.connect(self.exportar_aspirante)
         pie.addWidget(b)
-        b = QPushButton("Exportar resumen final"); b.clicked.connect(self.exportar_resumen)
+        b = QPushButton("Excel resumen"); b.clicked.connect(self.exportar_resumen)
         pie.addWidget(b)
         ld.addLayout(pie)
         split.addWidget(der)
-        split.setSizes([260, 1180])
+        split.setSizes([230, 1200])
 
         # Progreso de la lectura (dentro de la ventana, con página y Cancelar)
         self.panel_prog = _tarjeta()
         lp = QGridLayout(self.panel_prog)
         lp.setContentsMargins(14, 8, 14, 10)
         self.lb_prog = QLabel("Leyendo certificados…")
+        self.lb_prog.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self.barra = QProgressBar(); self.barra.setTextVisible(False); self.barra.setRange(0, 1000)
         self.b_cancelar = QPushButton("Cancelar")
         self.b_cancelar.clicked.connect(self.cancelar_lectura)
@@ -623,7 +630,7 @@ class Ventana(QMainWindow):
         raiz.addLayout(pie2)
 
         self.statusBar().showMessage("Crea un aspirante y arrastra sus certificados.")
-        self._mostrar_parametros(self.settings.value("parametros_visibles", "true") == "true")
+        self._mostrar_parametros(self.settings.value("parametros_visibles", "false") == "true")
         self._activar_panel(False)
 
     def _boton_menu(self, texto, opciones):
@@ -644,13 +651,14 @@ class Ventana(QMainWindow):
     def _mostrar_parametros(self, v):
         self.panel_param.setVisible(v)
         self.b_param.setText(("▾ " if v else "▸ ") + "Parámetros del proceso selectivo")
-        self.settings.setValue("parametros_visibles", "true" if v else "false")
+        if not self._diagnostico:
+            self.settings.setValue("parametros_visibles", "true" if v else "false")
         self._pintar_resumen_param()
 
     def _pintar_resumen_param(self):
         if not hasattr(self, "lb_resumen_param"):
             return
-        if self.panel_param.isVisible():
+        if not self.panel_param.isHidden():
             self.lb_resumen_param.setText("")
             return
         c = self.cfg
@@ -805,7 +813,10 @@ class Ventana(QMainWindow):
     def _reverificar_nombre(self):
         if not self.actual:
             return
-        if any(motor.verificar_nombre(c, self.actual.nombre.strip(), self.cfg) for c in list(self.actual.cursos)):
+        cambios = False
+        for c in self.actual.cursos:
+            cambios |= motor.verificar_nombre(c, self.actual.nombre.strip(), self.cfg)
+        if cambios:
             self._pintar_tabla(seleccion=[c.id for c in self._cursos_sel()])
             self._sel_curso()
 
@@ -820,7 +831,7 @@ class Ventana(QMainWindow):
         t = motor.totales(a.cursos, self.cfg)
         txt = f"{n}. {a.nombre.strip() or '(sin nombre)'}\n    {fmt(t['final'], 4)} pts · {t['n']} cursos"
         if t["dudosos"]:
-            txt += f" · {t['dudosos']} dudosos"
+            txt += f"\n    {t['dudosos']} por revisar"
         return txt, t
 
     def _actualizar_item_lista(self):
@@ -837,7 +848,8 @@ class Ventana(QMainWindow):
 
     def _pintar_global(self):
         tot_d = sum(motor.totales(a.cursos, self.cfg)["dudosos"] for a in self.aspirantes)
-        self.lb_global.setText(f"{len(self.aspirantes)} aspirantes · {tot_d} cursos dudosos pendientes")
+        n = len(self.aspirantes)
+        self.lb_global.setText(f"{n} {'aspirante' if n == 1 else 'aspirantes'} · {tot_d} por revisar")
 
     def _pintar_lista(self, mantener=False):
         fila = self.lista.currentRow()
@@ -946,6 +958,7 @@ class Ventana(QMainWindow):
         self.contenido.setEnabled(not v)
         for a in self.acciones_proyecto:
             a.setEnabled(not v)
+        self.drop.setVisible(not v)
         self.panel_prog.setVisible(v)
         self.b_cancelar.setEnabled(True)
         self.b_cancelar.setText("Cancelar")

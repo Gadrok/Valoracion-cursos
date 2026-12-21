@@ -136,6 +136,12 @@ os.makedirs(datos)
 gui.ruta_datos = lambda: datos
 app = gui.AplicacionMac([]); gui.aplicar_tema(app)
 w = gui.Ventana(); app.ventana = w; w.show(); QTest.qWait(300)
+w.resize(1280, 720)
+for visible in (True, False):
+    w._mostrar_parametros(visible)
+    app.processEvents()
+    ok(w.minimumSizeHint().width() <= 1280 and w.minimumSizeHint().height() <= 720,
+       f"la ventana cabe en 1280 × 720 con parámetros visibles={int(visible)}")
 w.cfg.carpeta_salida = os.path.join(tmp, "salida")
 os.makedirs(w.cfg.carpeta_salida)
 w.nuevo_aspirante(); w.actual.nombre = NOMBRE
@@ -149,6 +155,14 @@ horas = [float(w.tabla.item(r, gui.C_H).text().replace(",", ".")) for r in range
 ok(horas == sorted(horas), f"ordenar por horas ordena como números: {horas}")
 w.tabla.selectRow(0)
 ok(w._curso_sel().horas == 9, "tras ordenar, la fila seleccionada corresponde a su curso")
+w.actual.nombre = "Ana Rubio Sánchez"
+w._reverificar_nombre()
+ok(all(motor.AVISO_NOMBRE in c.alertas for c in w.actual.cursos[:2]),
+   "al cambiar el nombre se revisan todos los cursos del aspirante")
+w.actual.nombre = NOMBRE
+w._reverificar_nombre()
+ok(all(motor.AVISO_NOMBRE not in c.alertas for c in w.actual.cursos[:2]),
+   "al restaurar el nombre se retiran todos los avisos resueltos")
 w.ch_dudosos.setChecked(True)
 visibles = [r for r in range(w.tabla.rowCount()) if not w.tabla.isRowHidden(r)]
 ok(len(visibles) == 1 and w._curso_de_fila(visibles[0]).decision == motor.DUDOSO, "filtro «Solo dudosos»")
