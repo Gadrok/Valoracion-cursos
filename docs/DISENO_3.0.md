@@ -21,7 +21,7 @@ Recorrido de un documento: **soltar → reparto por tipo → analizador del tipo
 | `valoracion/experiencia.py` | Periodos, emparejamiento con documentos, cómputo por días y criterios. |
 | `valoracion/bases/` | Lectura de bases por reglas, instrucciones para IA externa e importación con verificación de cifras y citas. |
 | `valoracion/proyecto.py` | Formato 2, conversión desde el 1 con copia previa, aviso ante versiones posteriores, valoraciones congeladas. |
-| `valoracion/exportar/` | Excel (el actual ampliado), Word (generador propio sin dependencias), listado de publicación (Word y PDF con Qt) y datos abiertos (JSON con esquema documentado). El listado muestra nombre y apellidos con cuatro cifras del DNI. Las posiciones son configurables: orientación de la AEPD de 2019 (cuarta a séptima) o la forma que use el Ayuntamiento, pendiente de confirmar con un listado publicado. |
+| `valoracion/exportar/` | Excel (el actual ampliado), Word (generador propio sin dependencias), listado de publicación (Word y PDF con Qt) y datos abiertos (JSON con esquema documentado). El listado muestra nombre y apellidos con cuatro cifras del DNI. Por defecto, de la cuarta a la séptima (***4567**), que es la orientación de la AEPD de 2019 y la forma confirmada que usa el Ayuntamiento en los procesos selectivos. Las posiciones se pueden cambiar por proceso. |
 | `valoracion/gui/` | La ventana actual dividida solo donde haga falta: pestañas por apartado, pantalla de baremo, revisión de bases y línea de tiempo. |
 
 ## 3. El baremo
