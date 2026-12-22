@@ -11,9 +11,16 @@ on:
         description: "Crear Release con los dos paquetes"
         type: boolean
         default: false
+  pull_request:
   push:
-    branches: ["version-*"]
     tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instaladores-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   macos:
@@ -51,6 +58,7 @@ jobs:
           .venv/bin/python pruebas/medir_ocr.py
 
       - uses: actions/upload-artifact@v6
+        if: github.event_name != 'pull_request'
         with:
           name: Valoracion-Cursos-macOS
           path: entrega/*.zip
@@ -106,6 +114,7 @@ jobs:
           .\.venv\Scripts\python.exe pruebas\medir_ocr.py
 
       - uses: actions/upload-artifact@v6
+        if: github.event_name != 'pull_request'
         with:
           name: Valoracion-Cursos-Windows
           path: entrega/*.zip
