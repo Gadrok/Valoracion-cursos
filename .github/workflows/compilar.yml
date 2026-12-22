@@ -11,13 +11,18 @@ on:
         description: "Crear Release con los dos paquetes"
         type: boolean
         default: false
+      equipo_mac:
+        description: "Equipo Mac de GitHub (cambiar solo si no hay disponibles del habitual)"
+        type: choice
+        options: [macos-15, macos-26, macos-14]
+        default: macos-15
   push:
     branches: ["version-*"]
     tags: ["v*"]
 
 jobs:
   macos:
-    runs-on: macos-15
+    runs-on: ${{ inputs.equipo_mac || 'macos-15' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
