@@ -16,6 +16,13 @@ VERSION = _leer_version()
 
 # Librerías que la app carga de forma diferida (lazy import): se declaran también aquí por seguridad
 OCULTOS_COMUNES = ["valoracion", "valoracion.gui", "valoracion.motor", "valoracion.excel", "valoracion.reglas",
+                   # Baremator 3.0 (se importan de forma aplazada: hay que declararlos)
+                   "valoracion.estados", "valoracion.proyecto", "valoracion.valorar", "valoracion.gui_baremo",
+                   "valoracion.baremo", "valoracion.baremo.modelo", "valoracion.baremo.calculo",
+                   "valoracion.baremo.criterios", "valoracion.baremo.comprobaciones", "valoracion.baremo.plantillas",
+                   "valoracion.baremo.impacto", "valoracion.bases", "valoracion.bases.documento",
+                   "valoracion.bases.verificar", "valoracion.bases.propuesta", "valoracion.bases.lectura",
+                   "valoracion.bases.ia", "fractions", "decimal", "hashlib", "unicodedata", "uuid",
                    "openpyxl", "pypdfium2", "pypdfium2.raw", "pypdfium2_raw", "PIL.Image", "PIL.ImageOps",
                    "PIL.ImageDraw", "PIL.ImageFont", "PIL.PngImagePlugin", "PIL.JpegImagePlugin",
                    "PIL.TiffImagePlugin", "PIL.BmpImagePlugin", "PIL.GifImagePlugin", "PIL.WebPImagePlugin",

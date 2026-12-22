@@ -8,6 +8,7 @@ literal de las bases de la que sale (texto, número de base y página).
 from __future__ import annotations
 
 import copy
+import datetime as _dt
 import hashlib
 import json
 import os
@@ -37,6 +38,10 @@ TIPOS_MERITO = ("formacion", "experiencia", "titulacion", "procesos", "otros")
 
 BORRADOR, CONFIRMADO = "borrador", "confirmado"
 
+# Condiciones que solo orientan la propuesta automática (no cambian puntos): se pueden ajustar con el
+# baremo confirmado sin que deje de estarlo.
+CONDICIONES_ORIENTATIVAS = ("claves_plaza", "claves_excluir")
+
 
 class ErrorBaremo(Exception):
     """Archivo de baremo con estructura o cifras no válidas."""
@@ -56,6 +61,14 @@ def dec(v) -> Optional[Decimal]:
         return Decimal(str(v).strip().replace(",", "."))
     except InvalidOperation:
         raise ErrorBaremo(f"Cifra no válida: {v!r}") from None
+
+
+def leer_fecha(texto: str) -> Optional[_dt.date]:
+    """Fecha escrita como dd/mm/aaaa, o None si no lo es (también si el día no existe)."""
+    try:
+        return _dt.datetime.strptime((texto or "").strip(), "%d/%m/%Y").date()
+    except ValueError:
+        return None
 
 
 def _txt(v: Optional[Decimal]):
@@ -324,6 +337,7 @@ class Baremo:
     entidades: list = field(default_factory=list)     # entidades admitidas para la formación
     fecha_referencia: str = ""                # dd/mm/aaaa
     fecha_referencia_cita: Cita = field(default_factory=Cita)
+    fecha_fin_plazo: str = ""                 # dd/mm/aaaa: último día para presentar solicitudes (se escribe a mano)
     redondeo: Redondeo = field(default_factory=Redondeo)
     criterios: list = field(default_factory=list)     # [Criterio]
     estado: str = BORRADOR
@@ -334,7 +348,9 @@ class Baremo:
 
     # ---------------- serialización
     def to_dict(self):
-        return {"formato": FORMATO_BAREMO, "id": self.id, "nombre": self.nombre, "proceso": self.proceso,
+        # La fecha solo se escribe si se ha indicado: así no cambia la huella de los baremos ya confirmados
+        plazo = {"fecha_fin_plazo": self.fecha_fin_plazo} if self.fecha_fin_plazo else {}
+        return {**plazo, "formato": FORMATO_BAREMO, "id": self.id, "nombre": self.nombre, "proceso": self.proceso,
                 "total": _txt(self.total), "tope_porcentaje": _txt(self.tope_porcentaje),
                 "tope_porcentaje_de": _txt(self.tope_porcentaje_de),
                 "apartados": [a.to_dict() for a in self.apartados],
@@ -367,6 +383,7 @@ class Baremo:
                    apartados=[Apartado.from_dict(x) for x in d.get("apartados") or []], equivalencias=equiv,
                    materias=copy.deepcopy(d.get("materias") or []), entidades=copy.deepcopy(d.get("entidades") or []),
                    fecha_referencia=d.get("fecha_referencia", "") or "",
+                   fecha_fin_plazo=d.get("fecha_fin_plazo", "") or "",
                    fecha_referencia_cita=Cita.from_dict(d.get("fecha_referencia_cita")), redondeo=Redondeo.from_dict(d.get("redondeo")),
                    criterios=[Criterio.from_dict(x) for x in d.get("criterios") or []], estado=estado,
                    confirmacion=dict(d.get("confirmacion") or {}), origen=d.get("origen", ""),
@@ -376,6 +393,7 @@ class Baremo:
         """Duplicado independiente (nuevo identificador, sin confirmar) para reutilizarlo en otro proceso."""
         b = Baremo.from_dict(self.to_dict())
         b.id, b.estado, b.confirmacion = _id(), BORRADOR, {}
+        b.fecha_fin_plazo = ""    # la fecha es de cada convocatoria
         for c in b.criterios:  # los criterios no previstos se fijan de nuevo en cada proceso
             c.decision, c.texto, c.fecha = None, "", ""
         return b
@@ -409,6 +427,14 @@ class Baremo:
         d = self.to_dict()
         for k in ("estado", "confirmacion", "id", "nombre", "proceso", "origen"):
             d.pop(k, None)
+
+        def sin_orientaciones(aps):  # las palabras clave de la plaza orientan la propuesta, no puntúan
+            for a in aps:
+                for r in a["reglas"]:
+                    for k in CONDICIONES_ORIENTATIVAS:
+                        r["condiciones"].pop(k, None)
+                sin_orientaciones(a["apartados"])
+        sin_orientaciones(d["apartados"])
         return hashlib.sha256(json.dumps(d, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
 
     @property
@@ -419,6 +445,15 @@ class Baremo:
     def confirmar(self, fecha: str, nota: str = ""):
         self.estado = CONFIRMADO
         self.confirmacion = {"fecha": fecha, "huella": self.huella(), "nota": nota}
+
+
+def texto_estado(b: "Baremo") -> str:
+    """Estado del baremo tal como se muestra en la ventana."""
+    if b.confirmado:
+        return f"Baremo confirmado el {b.confirmacion.get('fecha', '')}".strip()
+    if b.estado == CONFIRMADO:
+        return "Baremo sin confirmar (ha cambiado desde que se confirmó)"
+    return "Baremo sin confirmar"
 
 
 # ----------------------------------------------------------------------------

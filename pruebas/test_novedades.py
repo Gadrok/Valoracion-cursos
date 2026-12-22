@@ -12,6 +12,7 @@ os.chdir(RAIZ)
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from valoracion import gui, motor, excel
+gui.EXIGIR_BASES = False  # estas pruebas son de la lectura de cursos; las bases se prueban en test_bases.py
 from openpyxl import load_workbook
 
 fallos = []

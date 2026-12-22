@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from PySide6.QtWidgets import QMessageBox
 from PySide6.QtTest import QTest
 from valoracion import gui, motor, excel
+gui.EXIGIR_BASES = False  # estas pruebas son de la lectura de cursos; las bases se prueban en test_bases.py
 
 fallos = []
 def ok(cond, txt):

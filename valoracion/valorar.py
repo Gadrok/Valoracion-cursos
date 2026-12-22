@@ -50,3 +50,35 @@ def puntos_cursos(cursos, baremo: bm.Baremo) -> dict:
         for ln in ap.lineas():
             out[ln.elemento.id] = float(calculo.redondear(ln.puntos, baremo.redondeo)) if ln.cuenta else 0.0
     return out
+
+
+def regla_formacion(baremo: bm.Baremo):
+    """Regla que puntúa los cursos (la de identificador «formacion»), o None si el baremo no la tiene."""
+    for ap in baremo.apartados:
+        for a in ap.recorrer():
+            for r in a.reglas:
+                if r.id == plantillas.ID_REGLA_FORMACION:
+                    return r
+    return None
+
+
+def config_analisis(cfg, baremo: bm.Baremo):
+    """Copia de la configuración de la ventana con lo que el lector de cursos toma del baremo:
+    materias y palabras clave, horas de un crédito ECTS y condiciones de la regla de formación."""
+    from dataclasses import asdict
+    from .motor import Config
+    c = Config(**asdict(cfg))
+    if baremo.materias:
+        c.materias = {m["nombre"]: {2: list(m.get("fuertes") or []), 1: list(m.get("debiles") or [])}
+                      for m in baremo.materias if m.get("nombre")}
+        c.debiles_solo_titulo = {m["nombre"] for m in baremo.materias if m.get("solo_titulo_debiles")}
+    ects = baremo.equivalencias.get("ects")
+    if ects and ects.get("unidad") == "hora" and ects.get("factor"):
+        c.ects_horas = float(ects["factor"])
+    r = regla_formacion(baremo)
+    if r is not None:
+        cond = r.condiciones
+        c.horas_minimas = float(bm.dec(cond.get("horas_minimas")) or 0)
+        c.claves_plaza = cond.get("claves_plaza", c.claves_plaza) or ""
+        c.claves_excluir = cond.get("claves_excluir", c.claves_excluir) or ""
+    return c

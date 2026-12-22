@@ -35,6 +35,25 @@ Idioma); en un Windows en español ya lo está. Nota: Qt 6.12 es la última vers
 con Windows 10.
 
 
+NOVEDADES DE LA VERSIÓN 2.9.3 (PRUEBA DE BAREMATOR 3.0, FASE 2)
+· Al leer las bases, un mérito que va dentro de otro apartado («Otra titulación», 1 de los 14 puntos
+  de Formación) se coloca dentro si las cuentas lo confirman, y se avisa para comprobarlo.
+· Botón «Mover a» para meter un apartado o una regla dentro de otro apartado, o sacarlo fuera.
+· Contrato en vigor: nueva opción «Hasta el fin del plazo de presentación de solicitudes», con la
+  fecha escrita a mano.
+
+NOVEDADES DE LA VERSIÓN 2.9.2 (PRUEBA DE BAREMATOR 3.0, FASE 2)
+· Versión de prueba. La valoración de los cursos funciona igual que en la 2.1.0 y los proyectos
+  de la 2.1.0 se abren con los mismos resultados (antes de convertirlos se guarda una copia).
+· Pantalla del baremo (botón «Baremo» o Ctrl+B). Cada proceso nuevo empieza cargando la
+  resolución con las bases: la app propone los apartados, los máximos y los valores con su cita
+  literal, base y página, y deja como pendiente lo que no encuentra. También se puede configurar
+  con la respuesta de una IA (se comprueba contra las bases) o a mano.
+· El baremo está «sin confirmar» hasta que el tribunal lo confirma y fija los criterios que las
+  bases no regulan. Sin confirmar, el Excel sale marcado como borrador.
+· De momento solo se valoran los cursos. Experiencia, titulaciones y el resto llegan en las
+  siguientes fases.
+
 NOVEDADES DE LA VERSIÓN 2.1.0
 · Nuevo instalador de Windows: ventana con bienvenida y créditos, casilla para crear acceso en el
   escritorio, barra de progreso en segundo plano sin congelarse, botón «Ver registro», aviso
