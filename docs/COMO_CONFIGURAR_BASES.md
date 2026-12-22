@@ -22,6 +22,8 @@ Si la lectura se queda corta tienes otros dos caminos:
 ## 3. Revisar
 
 * En el árbol de la izquierda están el total del concurso, los apartados y sus reglas. Al pulsar cada uno ves a la derecha sus cifras y su cita.
+* Si un apartado o una regla no está en su sitio, selecciónalo y pulsa **Mover a**: puedes meterlo dentro de otro apartado o sacarlo al primer nivel. Los puntos de lo que está dentro cuentan para el máximo del apartado que lo contiene.
+* Si eliges contar los contratos en vigor hasta el fin del plazo de solicitudes, escribe la fecha en ese mismo criterio.
 * **Avisos** muestra lo que no cuadra (por ejemplo, apartados cuyos máximos no suman el total). Los avisos no corrigen nada: decides tú.
 * **Criterios no previstos**: lo que las bases no regulan (redondeo y, si hay experiencia, jornada parcial, solapes y otros). Elige el criterio y escríbelo como lo fija el tribunal. Algunos llevan el aviso «Cuestión con jurisprudencia».
 * **Materias** y **Entidades admitidas**: las materias con sus palabras clave (la app las usa para proponer si un curso está relacionado) y las entidades que admiten las bases.

@@ -57,7 +57,7 @@ def _comprobar_suma(nombre: str, tope: Optional[Decimal], hijos: list, avisos: l
         return
     suma = sum((h.tope for h in hijos), Decimal(0))
     if suma != tope:
-        avisos.append(Aviso("suma_topes", f"Los topes de los apartados suman {es(suma)} y el tope de {nombre} es "
+        avisos.append(Aviso("suma_topes", f"Los topes de los apartados suman {es(suma)} y el tope {nombre} es "
                                           f"{es(tope)}.", nombre))
 
 
@@ -76,7 +76,7 @@ def _comprobar_tramos(r: m.Regla, donde: str, avisos: list):
 
 def comprobar(baremo: m.Baremo) -> list:
     avisos = []
-    _comprobar_suma("el concurso", baremo.total if baremo.total is not None else baremo.tope_global(),
+    _comprobar_suma("del concurso", baremo.total if baremo.total is not None else baremo.tope_global(),
                     baremo.apartados, avisos)
     if baremo.total is not None and baremo.tope_global() is not None and baremo.tope_global() < baremo.total:
         avisos.append(Aviso("tope_porcentaje", f"El tope en porcentaje ({es(baremo.tope_global())}) es menor que el "
@@ -85,11 +85,12 @@ def comprobar(baremo: m.Baremo) -> list:
         avisos.append(Aviso("vacio", "El baremo no tiene apartados.", "el concurso"))
     for a in baremo.recorrer():
         donde = a.nombre or "(apartado sin nombre)"
-        _comprobar_suma(f"«{donde}»", a.tope, a.apartados, avisos)
+        if not a.reglas:  # con reglas propias, los subapartados son solo una parte del tope
+            _comprobar_suma(f"de «{donde}»", a.tope, a.apartados, avisos)
         if not a.reglas and not a.apartados:
             avisos.append(Aviso("vacio", f"El apartado «{donde}» no tiene reglas.", donde))
         sin_limite = [r for r in a.reglas if _maximo_regla(r) is None]
-        if a.tope is not None and not sin_limite and not any(_maximo_apartado(h) is None for h in a.apartados):
+        if a.tope is not None and (a.reglas or a.apartados) and not sin_limite and not any(_maximo_apartado(h) is None for h in a.apartados):
             bruto = sum((_maximo_regla(r) for r in a.reglas), Decimal(0)) + \
                 sum((_maximo_apartado(h) for h in a.apartados), Decimal(0))
             if bruto < a.tope:
@@ -122,6 +123,10 @@ def comprobar(baremo: m.Baremo) -> list:
     tipos = {a.tipo for a in baremo.recorrer()}
     if "experiencia" in tipos and not baremo.fecha_referencia:
         avisos.append(Aviso("fecha_referencia", "Falta la fecha de referencia de los méritos.", "el concurso"))
+    if crit.falta_fecha_plazo(baremo):
+        avisos.append(Aviso("fecha_fin_plazo", "Falta la fecha de fin del plazo de presentación de solicitudes "
+                                               "(dd/mm/aaaa), hasta la que cuentan los contratos en vigor.",
+                            "criterios"))
     for c in crit.pendientes(baremo):
         avisos.append(Aviso("criterio", f"Falta fijar el criterio: {c.pregunta} ({crit.NO_PREVISTO.lower()}).",
                             "criterios"))

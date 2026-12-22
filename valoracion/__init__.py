@@ -6,4 +6,4 @@ Creado por Fernando Jesús Hernández Ruiz, Técnico de Administración General,
 ÚNICA fuente del número de versión: la app, las recetas de compilación, los instaladores, el
 empaquetado y los LEEME lo leen de aquí (pruebas/test_version.py comprueba que no se repite).
 """
-__version__ = "2.9.2"
+__version__ = "2.9.3"

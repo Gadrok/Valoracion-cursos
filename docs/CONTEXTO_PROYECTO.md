@@ -131,6 +131,9 @@ Aplicados en `valoracion/reglas.py` y `valoracion/motor.py` (funciones `detectar
 * LEEME de macOS reescrito con los pasos nuevos; LEEME de Windows y título de la ventana del instalador actualizados a 2.0.2.
 * La aplicación en sí no cambia respecto a la 2.0.
 
+### Versión 2.9.3 (prueba de Baremator 3.0, fase 2; sin publicar)
+* Corrige la lectura de bases con una titulación dentro de Formación (el máximo del concurso lo confirma), añade «Mover a» y el criterio de contrato en vigor hasta el fin del plazo de solicitudes, que es el que aplica el Ayuntamiento.
+
 ### Versión 2.9.2 (prueba de Baremator 3.0, fase 2; sin publicar)
 * Compilación de prueba de la fase 2 de Baremator 3.0 (diseño en `docs/DISENO_3.0.md`): motor de baremo, proyecto en formato 2 con conversión desde la 2.1.0 y pantalla del baremo con la carga de las bases. No es la versión publicada: la 2.1.0 sigue siendo la actual hasta la 3.0.0.
 

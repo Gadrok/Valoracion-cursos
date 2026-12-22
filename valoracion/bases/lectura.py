@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import re
 
+from decimal import Decimal
+
 from . import propuesta as pr
 
 _NUM = r"(?<![\w.,])(\d+(?:[.,]\d+)?)"
@@ -72,8 +74,12 @@ def _frase_antes(plano: str, pos: int) -> int:
     antes = plano[:pos].rstrip()
     antes = antes.rstrip(".:; ")
     cortes = [antes.rfind(c) for c in (". ", ": ", "; ", "•", "PUNTUACIÓN", ") ")]
+    # Guion de lista: «... Seguridad y salud - Otra Titulación distinta ...»
+    guiones = [x.start() for x in re.finditer(r"(?<=\s)[-–]\s+(?=[A-ZÁÉÍÓÚÑ])", antes)]
+    if guiones and guiones[-1] > max(cortes):
+        cortes.append(guiones[-1])
     ini = max(cortes)
-    if ini >= 0:
+    if ini >= 0 and antes[ini] not in "-–":
         ini += 1 if antes[ini] in ".:;•)" else len("PUNTUACIÓN")
     ini = max(ini, 0)
     trozo = antes[ini:]
@@ -83,6 +89,43 @@ def _frase_antes(plano: str, pos: int) -> int:
     while ini < len(plano) and plano[ini] in " -•":
         ini += 1
     return ini
+
+
+def _es_punto_de_lista(plano: str, ini: int, titulo: str) -> bool:
+    """El título es un punto de una lista («- Otra Titulación...») y no un encabezado en mayúsculas."""
+    minusculas = sum(ch.islower() for ch in titulo) > sum(ch.isupper() for ch in titulo)
+    return minusculas and plano[:ini].rstrip().endswith(("-", "–", "•"))
+
+
+def _es(x) -> str:
+    return format(Decimal(x).normalize(), "f").replace(".", ",")
+
+
+def _anidar(aps: list, dentro: list, total, pend: list) -> list:
+    """Pone dentro del apartado anterior los que las bases presentan como un punto de su lista, solo si
+    las cuentas lo confirman: los máximos de primer nivel suman el total sin ellos y no con ellos."""
+    if not any(dentro) or dentro[0]:
+        return aps
+    fuera = [a for a, d in zip(aps, dentro) if not d]
+    suma = sum(Decimal(a["tope"]) for a in fuera)
+    confirma = total is not None and suma == Decimal(total)
+    salida = []
+    for a, d in zip(aps, dentro):
+        if not d:
+            salida.append(a)
+            continue
+        padre = salida[-1] if confirma else next(x for x in reversed(fuera) if aps.index(x) < aps.index(a))
+        if confirma and Decimal(a["tope"]) <= Decimal(padre["tope"]):
+            padre.setdefault("apartados", []).append(a)
+            cuenta = " + ".join(_es(x["tope"]) for x in fuera)
+            pend.append(f"Comprueba que «{a['nombre']}» va dentro de «{padre['nombre']}»: en las bases es un punto de "
+                        f"ese apartado y así los máximos suman el total ({cuenta} = {_es(total)}). Si no es así, sácalo "
+                        f"con «Mover a».")
+        else:
+            salida.append(a)
+            pend.append(f"«{a['nombre']}» parece un punto de «{padre['nombre']}», pero los máximos no lo confirman. "
+                        f"Si va dentro, intégralo con «Mover a».")
+    return salida
 
 
 def _nombre_titulo(t: str) -> str:
@@ -163,7 +206,9 @@ def leer(doc) -> dict:
     if not marcas:
         pend.append("No se han encontrado los apartados del concurso: añádelos a mano.")
 
+    dentro = []   # qué apartados aparecen como un punto de la lista del anterior
     for k, (pg, ini, fin, nombre, tope, cita_txt) in enumerate(marcas):
+        dentro.append(_es_punto_de_lista(planos[pg], ini, cita_txt.split(". ")[0]))
         # Texto del apartado: hasta el siguiente apartado (o, en el último, hasta el final de la página siguiente)
         if k + 1 < len(marcas):
             pg2, ini2 = marcas[k + 1][0], marcas[k + 1][1]
@@ -233,6 +278,19 @@ def leer(doc) -> dict:
             if sel == "todos":
                 pend.append(f"«{nombre}»: las bases no dicen claramente si los méritos de la tabla se suman o "
                             f"solo cuenta el de más puntos. Compruébalo.")
+        # Titulación con una sola puntuación en la columna de puntos («1 punto» por tenerla)
+        if tipo == "titulacion" and not ap["reglas"]:
+            for pagina, t in trozos:
+                puntos = list(_PUNTOS_SUELTOS.finditer(t))
+                if not re.search(r"en\s+posesi[oó]n", t, re.I) or len({_cifra(x.group(1)) for x in puntos}) != 1:
+                    continue
+                valor = _cifra(puntos[0].group(1))
+                if len(t) > 500 or Decimal(valor) > Decimal(_cifra(tope)):
+                    continue
+                regla("Por titulación", "elemento", "elemento", valor, t, pagina)
+                pend.append(f"«{nombre}»: se propone {_es(valor)} punto{'' if valor == '1' else 's'} por cada titulación, "
+                            f"con el máximo de {_es(_cifra(tope))}. Compruébalo.")
+                break
         # Mínimo de horas en formación (la cifra lleva su propia cita)
         if tipo == "formacion":
             r0 = next((r for r in ap["reglas"] if r["unidad"] == "hora"), None)
@@ -267,6 +325,7 @@ def leer(doc) -> dict:
         if not ap["reglas"]:
             pend.append(f"«{nombre}»: no se ha encontrado la forma de puntuar. Añade la regla a mano.")
         prop["apartados"].append(ap)
+    prop["apartados"] = _anidar(prop["apartados"], dentro, (prop.get("total") or {}).get("puntos"), pend)
 
     # Equivalencias en horas y fecha de referencia (en todo el documento)
     for i, pl in enumerate(planos):

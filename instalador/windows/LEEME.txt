@@ -35,6 +35,13 @@ Idioma); en un Windows en español ya lo está. Nota: Qt 6.12 es la última vers
 con Windows 10.
 
 
+NOVEDADES DE LA VERSIÓN 2.9.3 (PRUEBA DE BAREMATOR 3.0, FASE 2)
+· Al leer las bases, un mérito que va dentro de otro apartado («Otra titulación», 1 de los 14 puntos
+  de Formación) se coloca dentro si las cuentas lo confirman, y se avisa para comprobarlo.
+· Botón «Mover a» para meter un apartado o una regla dentro de otro apartado, o sacarlo fuera.
+· Contrato en vigor: nueva opción «Hasta el fin del plazo de presentación de solicitudes», con la
+  fecha escrita a mano.
+
 NOVEDADES DE LA VERSIÓN 2.9.2 (PRUEBA DE BAREMATOR 3.0, FASE 2)
 · Versión de prueba. La valoración de los cursos funciona igual que en la 2.1.0 y los proyectos
   de la 2.1.0 se abren con los mismos resultados (antes de convertirlos se guarda una copia).

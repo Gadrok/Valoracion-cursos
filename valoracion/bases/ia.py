@@ -24,7 +24,8 @@ Reglas obligatorias:
 6. Tipos de apartado: formacion, experiencia, titulacion, procesos (procesos selectivos superados) u otros.
 7. Formas de puntuar: "unidad" (puntos por hora, día, mes o año), "elemento" (puntos por cada mérito, como cada proceso superado), "tabla" (puntos según el tipo de mérito, como Máster 2 puntos) o "tramos" (puntos según la duración, como de 20 a 40 horas 0,10 puntos).
 8. Unidades: hora, dia, mes, anio o elemento.
-9. Responde solo con el JSON, sin texto antes ni después.
+9. Si las bases ponen un mérito dentro de otro apartado (por ejemplo, «Otra titulación, máximo 1 punto» dentro de los 14 puntos de Formación), ponlo en la lista "apartados" de ese apartado y no como un apartado más. Comprueba que los máximos del primer nivel suman el total; si no suman, dilo en "pendientes".
+10. Responde solo con el JSON, sin texto antes ni después.
 
 Formato:
 {

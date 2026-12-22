@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(AQUI))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from valoracion import motor, valorar  # noqa: E402
-from valoracion.baremo import criterios as crit, impacto, modelo as bm, plantillas  # noqa: E402
+from valoracion.baremo import calculo, comprobaciones, criterios as crit, impacto, modelo as bm, plantillas  # noqa: E402
 from valoracion.bases import documento, ia, lectura, propuesta, verificar  # noqa: E402
 
 PDF = os.path.join(AQUI, "bases", "bases_ficticias.pdf")
@@ -229,6 +229,7 @@ ok(not d.aceptar(confirmar=True, preguntar=False) and d.pestanas.currentIndex() 
    "no se confirma con criterios pendientes (se abre su pestaña)")
 for c in crit.pendientes(d.b):
     crit.decidir(d.b, c.clave, c.opciones[0]["clave"], "Criterio de prueba.", "22/12/2026")
+d.b.fecha_fin_plazo = "09/03/2026"
 # Edición desde la pantalla: valor de la regla de formación
 it = d._buscar_item(valorar.regla_formacion(d.b))
 d.arbol.setCurrentItem(it)
@@ -290,6 +291,68 @@ w3._abrir_proyecto_ruta(v1)
 ok(not w3.paso_bases.isVisibleTo(w3) and w3.baremo.confirmado, "un proyecto de la 2.1.0 no pide las bases")
 for x in (w, w2, w3, d, d2, d3):
     x.close()
+
+print("9) Titulación dentro de Formación, «Mover a» y fin del plazo de solicitudes")
+P1 = ("6.2.- FASE CONCURSO (Máximo: 35 puntos)\nFORMACIÓN. Este apartado se valorará con un\nmáximo de 14 puntos. PUNTUACIÓN\n"
+      "- La formación se valorará a razón de 0.028 Puntos\nla hora hasta un máximo de 14 puntos.\nmaterias:\n• Idiomas\n"
+      "• Seguridad y salud\n- Otra Titulación distinta relacionada con la plaza\nconvocada. Este apartado se valorará con un "
+      "máximo\nde 1 punto.\nEstar en posesión de titulación distinta a la exigida en la\nconvocatoria.\n1 punto\n")
+P2 = ("DENOMINACIÓN DE LA EXPERIENCIA. Este apartado\nse valorará con un máximo de 17,5 puntos. PUNTUACIÓN\n"
+      "Por cada día trabajado en la Administración Local\n0,016 Punto\nPROCESO SELECTIVO SUPERADO de la plaza a la que\n"
+      "se opta. Este apartado se valorará con un máximo de\n3,5 puntos.\n1,75 Puntos\npor proceso\nselectivo.\n")
+doc_t = documento.DocumentoBases(archivo="ficticias.pdf", huella="0" * 64, paginas=[P1, P2])
+bt, it_ = lectura.proponer(doc_t)
+ok([a.tope for a in bt.apartados] == [14, Decimal("17.5"), Decimal("3.5")], "tres apartados de primer nivel que suman 35")
+ot = bt.apartados[0].apartados[0]
+ok(ot.nombre.startswith("Otra Titulación") and ot.tope == 1 and ot.reglas[0].valor == 1,
+   f"«Otra Titulación» queda dentro de Formación, 1 punto ({ot.nombre})")
+ok(any("va dentro de" in x for x in it_.pendientes), "y se avisa para que el tribunal lo compruebe")
+avs = comprobaciones.comprobar(bt)
+ok(not any(a.clave in ("suma_topes", "tope_inalcanzable") for a in avs), "sin avisos falsos de sumas")
+doc_n = documento.DocumentoBases(archivo="f.pdf", paginas=[P1.replace("35 puntos", "36 puntos"), P2])
+bn, in_ = lectura.proponer(doc_n)
+ok(len(bn.apartados) == 4 and any("no lo confirman" in x for x in in_.pendientes),
+   "si las cuentas no lo confirman, no se mueve y se avisa")
+res = calculo.calcular(bt, [calculo.Elemento(id="c", regla="formacion", cantidad=Decimal(1000), unidad="hora"),
+                            calculo.Elemento(id="t", regla=ot.reglas[0].id, cantidad=Decimal(1), unidad="elemento")])
+ok(res.total == 14, "cursos y titulación juntos no pasan de 14")
+res = calculo.calcular(bt, [calculo.Elemento(id="c", regla="formacion", cantidad=Decimal(100), unidad="hora"),
+                            calculo.Elemento(id="t", regla=ot.reglas[0].id, cantidad=Decimal(1), unidad="elemento"),
+                            calculo.Elemento(id="t2", regla=ot.reglas[0].id, cantidad=Decimal(1), unidad="elemento")])
+ok(float(res.total) == 3.8, "100 h (2,8) y dos titulaciones (máximo 1) dan 3,8")
+
+d4 = gui_baremo.DialogoBaremo(bt, doc_t, [])
+ot = d4.b.apartados[0].apartados[0]
+d4.arbol.setCurrentItem(d4._buscar_item(ot))
+ok(d4.mover(None) and d4.b.apartados[1] is ot and not d4.b.apartados[0].apartados, "se saca al primer nivel")
+ok(d4.mover(d4.b.apartados[0]) and d4.b.apartados[0].apartados == [ot] and len(d4.b.apartados) == 3,
+   "y se vuelve a integrar en Formación")
+d4.arbol.setCurrentItem(d4._buscar_item(d4.b.apartados[0]))
+ok(not d4.mover(ot) and not d4.mover(d4.b.apartados[0]), "un apartado no se puede meter dentro de sí mismo")
+r_t = ot.reglas[0]
+d4.arbol.setCurrentItem(d4._buscar_item(r_t))
+ok(d4.mover(d4.b.apartados[1]) and r_t in d4.b.apartados[1].reglas and not ot.reglas, "una regla cambia de apartado")
+d4.mover(ot)
+
+for c in list(crit.pendientes(d4.b)):
+    crit.decidir(d4.b, c.clave, "fin_plazo" if c.clave == "contrato_en_vigor" else c.opciones[0]["clave"], "", "22/12/2026")
+d4._pintar_todo()
+ok(not d4.aceptar(confirmar=True, preguntar=False), "con «fin del plazo» no se confirma sin la fecha")
+d4.c_plazo.setText("31/02/2026"); d4._cambio_plazo(d4.c_plazo)
+ok(d4.b.fecha_fin_plazo == "" and crit.falta_fecha_plazo(d4.b), "una fecha que no existe no se acepta")
+d4.c_plazo.setText("9/3/2026"); d4._cambio_plazo(d4.c_plazo)
+ok(d4.b.fecha_fin_plazo == "09/03/2026" and d4.r_plazo.text() == "09/03/2026", "la fecha se escribe a mano")
+ok(d4.aceptar(confirmar=True, preguntar=False), "y ya se confirma")
+vuelta = bm.Baremo.from_dict(json.loads(json.dumps(d4.b.to_dict())))
+ok(vuelta.fecha_fin_plazo == "09/03/2026" and vuelta.confirmado, "se guarda con el baremo")
+ok(vuelta.copia().fecha_fin_plazo == "", "al reutilizar el baremo en otro proceso se pide de nuevo")
+ok("fecha_fin_plazo" not in plantillas.solo_formacion().to_dict(), "los baremos ya confirmados conservan su huella")
+viejo = crit.nuevo("contrato_en_vigor")
+viejo.opciones = viejo.opciones[1:]
+b_v = bm.Baremo(criterios=[viejo])
+crit.decidir(b_v, "contrato_en_vigor", "fin_plazo", "", "22/12/2026")
+ok(viejo.decision == "fin_plazo", "un baremo guardado con la 2.9.2 también ofrece la opción nueva")
+d4.close()
 
 print()
 print("RESULTADO:", "TODO CORRECTO" if not fallos else f"{fallos} FALLO(S)")

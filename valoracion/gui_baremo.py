@@ -17,7 +17,7 @@ from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
     QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton,
-    QScrollArea, QSpinBox, QSplitter, QStackedWidget, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton,
+    QScrollArea, QSizePolicy, QSpinBox, QSplitter, QStackedWidget, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton,
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QMenu,
 )
 
@@ -51,6 +51,15 @@ def _cita_txt(c: bm.Cita) -> str:
     return c.resumen() if not c.vacia() else "sin cita"
 
 
+def _formulario(w) -> QFormLayout:
+    """Formulario con los campos a todo el ancho (en macOS, por defecto, se quedan estrechos y centrados)."""
+    f = QFormLayout(w)
+    f.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+    f.setFormAlignment(Qt.AlignLeft | Qt.AlignTop)
+    f.setLabelAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+    return f
+
+
 class CampoCifra(QLineEdit):
     """Cifra con coma decimal. Vacío = sin cifra. Marca en rojo lo que no es una cifra."""
 
@@ -81,7 +90,7 @@ class EditorCita(QWidget):
 
     def __init__(self, al_cambiar, parent=None):
         super().__init__(parent)
-        lay = QFormLayout(self)
+        lay = _formulario(self)
         lay.setContentsMargins(0, 0, 0, 0)
         self.texto = QPlainTextEdit()
         self.texto.setMaximumHeight(70)
@@ -96,6 +105,7 @@ class EditorCita(QWidget):
         self.texto.textChanged.connect(al_cambiar)
         self.base.editingFinished.connect(al_cambiar)
         self.pagina.valueChanged.connect(al_cambiar)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Maximum)  # sin huecos en el formulario
 
     def poner(self, c: bm.Cita):
         for w in (self.texto, self.base, self.pagina):
@@ -254,7 +264,7 @@ class DialogoBaremo(QDialog):
         self.arbol.header().setSectionResizeMode(0, QHeaderView.Stretch)
         h = self.arbol.header()
         h.setStretchLastSection(False)
-        for col, ancho in ((1, 110), (2, 72), (3, 112)):
+        for col, ancho in ((1, 110), (2, 72), (3, 130)):
             h.setSectionResizeMode(col, QHeaderView.Fixed)
             self.arbol.setColumnWidth(col, ancho)
         self.arbol.currentItemChanged.connect(lambda *_: self._sel_arbol())
@@ -263,6 +273,13 @@ class DialogoBaremo(QDialog):
         for txt, fn in (("+ Apartado", self.anadir_apartado), ("+ Subapartado", self.anadir_subapartado),
                         ("+ Regla", self.anadir_regla), ("Eliminar", self.eliminar)):
             b = QPushButton(txt); b.clicked.connect(fn); fb.addWidget(b)
+        self.b_mover = QToolButton(); self.b_mover.setObjectName("menuBoton"); self.b_mover.setText("Mover a")
+        self.b_mover.setPopupMode(QToolButton.InstantPopup)
+        self.b_mover.setToolTip("Pone el apartado o la regla dentro de otro apartado, o saca el apartado al primer nivel")
+        self.m_mover = QMenu(self.b_mover)
+        self.m_mover.aboutToShow.connect(self._pintar_menu_mover)
+        self.b_mover.setMenu(self.m_mover)
+        fb.addWidget(self.b_mover)
         fb.addStretch(1)
         li.addLayout(fb)
         hs.addWidget(izq)
@@ -298,7 +315,7 @@ class DialogoBaremo(QDialog):
         raiz.addLayout(bb)
 
     def _editor_raiz(self):
-        w = QWidget(); f = QFormLayout(w)
+        w = QWidget(); f = _formulario(w)
         self.r_nombre = QLineEdit(); self.r_proceso = QLineEdit()
         self.r_total = CampoCifra("sin máximo")
         fp = QHBoxLayout()
@@ -307,6 +324,7 @@ class DialogoBaremo(QDialog):
         self.r_cita = EditorCita(self._cambio_raiz)
         self.r_fecha = QLineEdit(); self.r_fecha.setPlaceholderText("dd/mm/aaaa o fin del plazo de presentación")
         self.r_fecha_cita = EditorCita(self._cambio_raiz)
+        self.r_plazo = QLineEdit(); self.r_plazo.setPlaceholderText("dd/mm/aaaa"); self.r_plazo.setMaximumWidth(140)
         self.r_decimales = QSpinBox(); self.r_decimales.setRange(0, 10)
         self.r_equiv = QTableWidget(0, 2)
         self.r_equiv.setHorizontalHeaderLabels(["Crédito o unidad", "Horas que equivale"])
@@ -325,17 +343,19 @@ class DialogoBaremo(QDialog):
         f.addRow(self.r_cita)
         f.addRow("Fecha de referencia de los méritos", self.r_fecha)
         f.addRow(self.r_fecha_cita)
+        f.addRow("Fin del plazo de solicitudes", self.r_plazo)
         f.addRow("Decimales de la puntuación", self.r_decimales)
         f.addRow("Equivalencias en horas", self.r_equiv)
         f.addRow("", fe)
         for x in (self.r_nombre, self.r_proceso, self.r_total, self.r_pct, self.r_pct_de, self.r_fecha):
             x.editingFinished.connect(self._cambio_raiz)
+        self.r_plazo.editingFinished.connect(lambda: self._cambio_plazo(self.r_plazo))
         self.r_decimales.valueChanged.connect(self._cambio_raiz)
         self.r_equiv.itemChanged.connect(lambda *_: self._cambio_raiz())
         return w
 
     def _editor_apartado(self):
-        w = QWidget(); f = QFormLayout(w)
+        w = QWidget(); f = _formulario(w)
         self.a_nombre = QLineEdit()
         self.a_tipo = QComboBox()
         for k in bm.TIPOS_MERITO:
@@ -352,7 +372,7 @@ class DialogoBaremo(QDialog):
         return w
 
     def _editor_regla(self):
-        w = QWidget(); f = QFormLayout(w)
+        w = QWidget(); f = _formulario(w)
         self.g_nombre = QLineEdit()
         self.g_forma = QComboBox()
         for k in bm.FORMAS:
@@ -584,6 +604,7 @@ class DialogoBaremo(QDialog):
             self.r_total.poner(o.total); self.r_pct.poner(o.tope_porcentaje); self.r_pct_de.poner(o.tope_porcentaje_de)
             self.r_cita.poner(o.cita); self.r_fecha.setText(o.fecha_referencia)
             self.r_fecha_cita.poner(o.fecha_referencia_cita)
+            self.r_plazo.setText(o.fecha_fin_plazo); self.r_plazo.setStyleSheet("")
             self.r_decimales.setValue(o.redondeo.decimales)
             self.r_equiv.blockSignals(True)
             self.r_equiv.setRowCount(0)
@@ -675,12 +696,20 @@ class DialogoBaremo(QDialog):
                 av = QLabel(c.aviso + "."); av.setObjectName("aviso"); av.setWordWrap(True); lc.addWidget(av)
             fila = QHBoxLayout()
             cb = QComboBox(); cb.addItem("Pendiente de fijar", None)
-            for o in c.opciones:
+            for o in crit.opciones(c):
                 cb.addItem(o["nombre"], o["clave"])
             cb.setCurrentIndex(max(0, cb.findData(c.decision)) if c.decision else 0)
             tx = QLineEdit(c.texto); tx.setPlaceholderText("Criterio tal como lo fija el tribunal")
             fila.addWidget(cb); fila.addWidget(tx, 1)
             lc.addLayout(fila)
+            if c.clave == "contrato_en_vigor":
+                self.w_plazo = QWidget(); lp = QHBoxLayout(self.w_plazo); lp.setContentsMargins(0, 0, 0, 0)
+                self.c_plazo = QLineEdit(self.b.fecha_fin_plazo); self.c_plazo.setPlaceholderText("dd/mm/aaaa")
+                self.c_plazo.setMaximumWidth(140)
+                self.c_plazo.editingFinished.connect(lambda e=self.c_plazo: self._cambio_plazo(e))
+                lp.addWidget(QLabel("Último día para presentar solicitudes")); lp.addWidget(self.c_plazo); lp.addStretch(1)
+                self.w_plazo.setVisible(c.decision == "fin_plazo")
+                lc.addWidget(self.w_plazo)
             if c.fecha:
                 f = QLabel(f"Fijado el {c.fecha}."); f.setObjectName("tenue"); lc.addWidget(f)
             cb.currentIndexChanged.connect(lambda _=0, c=c, cb=cb, tx=tx: self._cambio_criterio(c, cb, tx))
@@ -853,8 +882,25 @@ class DialogoBaremo(QDialog):
         self.b.entidades = ents
         self._refrescar()
 
+    def _cambio_plazo(self, campo: QLineEdit):
+        """Fecha de fin del plazo, escrita a mano en los datos generales o en su criterio (es la misma)."""
+        if self._pintando:
+            return
+        texto = campo.text().strip()
+        fecha = bm.leer_fecha(texto)
+        self.b.fecha_fin_plazo = fecha.strftime("%d/%m/%Y") if fecha else ""
+        for e in (self.r_plazo, getattr(self, "c_plazo", None)):
+            if e is not None and (fecha or e is not campo):
+                e.setText(self.b.fecha_fin_plazo)
+                e.setStyleSheet("")
+        if texto and not fecha:
+            campo.setStyleSheet("border-color: #9B1C2C;")
+        self._refrescar()
+
     def _cambio_criterio(self, c: bm.Criterio, cb: QComboBox, tx: QLineEdit):
         op = cb.currentData()
+        if c.clave == "contrato_en_vigor":
+            self.w_plazo.setVisible(op == "fin_plazo")
         if op is None:
             c.decision, c.fecha = None, ""
             c.texto = tx.text().strip()
@@ -899,6 +945,51 @@ class DialogoBaremo(QDialog):
             r.condiciones = {"horas_minimas": "0", "claves_plaza": "", "claves_excluir": ""}
         a.reglas.append(r)
         self._pintar_todo(seleccionar=r)
+
+    def destinos(self) -> list:
+        """[(texto, apartado o None)] a los que se puede mover lo seleccionado (None = primer nivel)."""
+        if not self._sel or self._sel[0] == "raiz":
+            return []
+        tipo, o, cont = self._sel
+        propios = {id(x) for x in o.recorrer()} if tipo == "apartado" else set()
+        out = []
+        if tipo == "apartado" and cont is not self.b.apartados:
+            out.append(("Primer nivel del concurso", None))
+
+        def bajar(aps, nivel):
+            for a in aps:
+                if id(a) in propios:
+                    continue
+                ya = a.apartados is cont if tipo == "apartado" else a is cont
+                if not ya:
+                    out.append(("    " * nivel + f"Dentro de «{a.nombre or '(sin nombre)'}»", a))
+                bajar(a.apartados, nivel + 1)
+        bajar(self.b.apartados, 0)
+        return out
+
+    def _pintar_menu_mover(self):
+        self.m_mover.clear()
+        destinos = self.destinos()
+        if not destinos:
+            self.m_mover.addAction("Selecciona antes un apartado o una regla").setEnabled(False)
+        for txt, a in destinos:
+            self.m_mover.addAction(txt.replace("&", "&&")).triggered.connect(lambda _=False, a=a: self.mover(a))
+
+    def mover(self, destino) -> bool:
+        """Mueve el apartado (con todo lo que contiene) o la regla seleccionada. destino None = primer nivel."""
+        if not any(a is destino for _, a in self.destinos()):
+            return False
+        tipo, o, cont = self._sel
+        lista = cont if tipo == "apartado" else cont.reglas
+        pos = next(i for i, x in enumerate(self.b.apartados)
+                   if any(o is y or any(o is r for r in y.reglas) for y in x.recorrer()))
+        del lista[next(i for i, x in enumerate(lista) if x is o)]
+        if destino is None:
+            self.b.apartados.insert(pos + 1, o)  # justo después del apartado del que sale
+        else:
+            (destino.apartados if tipo == "apartado" else destino.reglas).append(o)
+        self._pintar_todo(seleccionar=o)
+        return True
 
     def eliminar(self):
         if not self._sel or self._sel[0] == "raiz":
@@ -1060,6 +1151,11 @@ class DialogoBaremo(QDialog):
                 self.pestanas.setCurrentIndex(1)
                 _g.avisar(self, "Fija antes los criterios no previstos en las bases.",
                           "\n".join(f"· {c.pregunta}" for c in pend))
+                return False
+            if crit.falta_fecha_plazo(b):
+                self.pestanas.setCurrentIndex(1)
+                _g.avisar(self, "Falta la fecha de fin del plazo de solicitudes.",
+                          "Escríbela (dd/mm/aaaa) en el criterio «Contrato en vigor».")
                 return False
             graves = [a for a in comprobaciones.comprobar(b) if a.grave]
             malas = self._comprobar_citas()
