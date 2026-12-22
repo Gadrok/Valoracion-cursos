@@ -30,10 +30,7 @@ lazy import winrt.windows.globalization as win_glob
 lazy import winrt.windows.graphics.imaging as win_img
 lazy import winrt.windows.storage.streams as win_streams
 
-VALORABLE = "VALORABLE"
-NO_VALORABLE = "NO VALORABLE"
-DUDOSO = "DUDOSO"
-ESTADOS = [VALORABLE, DUDOSO, NO_VALORABLE]
+from .estados import VALORABLE, NO_VALORABLE, DUDOSO, ESTADOS  # noqa: F401 (se reexportan)
 
 EXT_PDF = {".pdf"}
 EXT_HEIC = {".heic", ".heif"}  # sólo macOS (se convierten con «sips», que no existe en Windows)

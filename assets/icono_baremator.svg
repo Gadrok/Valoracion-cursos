@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="cielo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2B4C8C"/>
+      <stop offset="1" stop-color="#0E1C3A"/>
+    </linearGradient>
+    <linearGradient id="oro" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F6D36B"/>
+      <stop offset="1" stop-color="#C9921E"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#cielo)"/>
+  <!-- Nubes de tormenta -->
+  <g fill="#ffffff" opacity="0.10">
+    <circle cx="120" cy="96" r="46"/><circle cx="178" cy="78" r="54"/><circle cx="240" cy="100" r="40"/>
+    <circle cx="360" cy="90" r="38"/><circle cx="410" cy="104" r="44"/>
+  </g>
+  <!-- B de Baremator, a la izquierda para que el rayo no la tape -->
+  <path transform="translate(-34 46) scale(0.80)" fill="url(#oro)" stroke="#7A5410" stroke-width="6" fill-rule="evenodd"
+        d="M138 112 H300 C372 112 408 148 408 198 C408 232 390 255 360 266 C400 276 426 307 426 350
+           C426 395 390 420 330 420 H138 Z
+           M214 172 V236 H292 C318 236 332 222 332 204 C332 185 318 172 292 172 Z
+           M214 294 V360 H306 C334 360 350 346 350 327 C350 307 334 294 306 294 Z"/>
+  <!-- Rayo, al lado de la B sin cruzarla -->
+  <path fill="#FFF6C2" stroke="#0E1C3A" stroke-width="9" stroke-linejoin="round"
+        d="M420 52 L350 262 H398 L358 456 L468 224 H418 L462 52 Z"/>
+  <!-- Mazo de juez con forma de martillo de trueno -->
+  <g transform="translate(96 446) rotate(-35)">
+    <rect x="-8" y="-6" width="16" height="78" rx="6" fill="#8A5A2B" stroke="#0E1C3A" stroke-width="5"/>
+    <rect x="-38" y="-38" width="76" height="40" rx="8" fill="#B8C2D6" stroke="#0E1C3A" stroke-width="5"/>
+  </g>
+</svg>
