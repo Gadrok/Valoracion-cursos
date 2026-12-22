@@ -40,6 +40,18 @@ Registros (en el Finder: menú Ir > Ir a la carpeta…, y pega ~/Library/Logs/Va
 Requisitos: Mac con chip Apple (M1 o posterior) y macOS 14.4 Sonoma o posterior.
 
 
+NOVEDADES DE LA VERSIÓN 2.9.2 (PRUEBA DE BAREMATOR 3.0, FASE 2)
+· Versión de prueba. La valoración de los cursos funciona igual que en la 2.1.0 y los proyectos
+  de la 2.1.0 se abren con los mismos resultados (antes de convertirlos se guarda una copia).
+· Pantalla del baremo (botón «Baremo» o Ctrl+B). Cada proceso nuevo empieza cargando la
+  resolución con las bases: la app propone los apartados, los máximos y los valores con su cita
+  literal, base y página, y deja como pendiente lo que no encuentra. También se puede configurar
+  con la respuesta de una IA (se comprueba contra las bases) o a mano.
+· El baremo está «sin confirmar» hasta que el tribunal lo confirma y fija los criterios que las
+  bases no regulan. Sin confirmar, el Excel sale marcado como borrador.
+· De momento solo se valoran los cursos. Experiencia, titulaciones y el resto llegan en las
+  siguientes fases.
+
 NOVEDADES DE LA VERSIÓN 2.1.0
 · Instalador sin Internet: el paquete de entrega ya incluye la aplicación compilada y probada en
   GitHub Actions. La ventana de progreso muestra el

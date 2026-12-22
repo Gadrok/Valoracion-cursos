@@ -78,6 +78,27 @@ def _selftest():
         print("Ventana: FALLO", e)
         fallos.append("Ventana")
 
+    # 5) Baremo: lectura de unas bases ficticias y pantalla del baremo (módulos de carga aplazada)
+    try:
+        from valoracion import gui_baremo, valorar
+        from valoracion.bases import documento, lectura
+        doc = documento.DocumentoBases(archivo="bases.pdf", paginas=[
+            "6.2.- FASE DE CONCURSO (Máximo: 10 puntos)\nFORMACIÓN. Este apartado se valorará con un máximo de "
+            "10 puntos.\nLa formación se valorará a razón de 0,02 puntos la hora."])
+        b, _ = lectura.proponer(doc)
+        r = valorar.regla_formacion(b)
+        a2 = motor.Aspirante(nombre="Prueba Autotest", cursos=[p])
+        ok_b = (b.total == 10 and r is not None and str(r.valor) == "0.02"
+                and str(valorar.resultado(b, a2).total) == "1/2")
+        dlg = gui_baremo.DialogoBaremo(b, doc, [a2])
+        dlg.close()
+        print("Baremo:", "correcto" if ok_b else "FALLO (lectura de bases)")
+        if not ok_b:
+            fallos.append("Baremo")
+    except Exception as e:
+        print("Baremo: FALLO", e)
+        fallos.append("Baremo")
+
     print("Motor de OCR:", motor.descripcion_ocr())
     shutil.rmtree(tmpd, ignore_errors=True)
     if fallos:

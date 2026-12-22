@@ -37,6 +37,10 @@ TIPOS_MERITO = ("formacion", "experiencia", "titulacion", "procesos", "otros")
 
 BORRADOR, CONFIRMADO = "borrador", "confirmado"
 
+# Condiciones que solo orientan la propuesta automática (no cambian puntos): se pueden ajustar con el
+# baremo confirmado sin que deje de estarlo.
+CONDICIONES_ORIENTATIVAS = ("claves_plaza", "claves_excluir")
+
 
 class ErrorBaremo(Exception):
     """Archivo de baremo con estructura o cifras no válidas."""
@@ -409,6 +413,14 @@ class Baremo:
         d = self.to_dict()
         for k in ("estado", "confirmacion", "id", "nombre", "proceso", "origen"):
             d.pop(k, None)
+
+        def sin_orientaciones(aps):  # las palabras clave de la plaza orientan la propuesta, no puntúan
+            for a in aps:
+                for r in a["reglas"]:
+                    for k in CONDICIONES_ORIENTATIVAS:
+                        r["condiciones"].pop(k, None)
+                sin_orientaciones(a["apartados"])
+        sin_orientaciones(d["apartados"])
         return hashlib.sha256(json.dumps(d, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
 
     @property
@@ -419,6 +431,15 @@ class Baremo:
     def confirmar(self, fecha: str, nota: str = ""):
         self.estado = CONFIRMADO
         self.confirmacion = {"fecha": fecha, "huella": self.huella(), "nota": nota}
+
+
+def texto_estado(b: "Baremo") -> str:
+    """Estado del baremo tal como se muestra en la ventana."""
+    if b.confirmado:
+        return f"Baremo confirmado el {b.confirmacion.get('fecha', '')}".strip()
+    if b.estado == CONFIRMADO:
+        return "Baremo sin confirmar (ha cambiado desde que se confirmó)"
+    return "Baremo sin confirmar"
 
 
 # ----------------------------------------------------------------------------

@@ -79,15 +79,17 @@ class Curso:
             partes += ["Aviso: " + a for a in self.alertas]
         return " | ".join(partes)
 
-    def recalcular_horas(self):
+    def recalcular_horas(self, ects_horas=None):
+        """ects_horas: horas de un crédito ECTS según las bases (por defecto, 25)."""
+        f = float(ects_horas) if ects_horas else reglas.ECTS_HORAS
         if self.horas is not None and self.horas > 0:
             self.horas_computables = float(self.horas)
         elif self.ects is not None and self.ects > 0:
-            self.horas_computables = round(float(self.ects) * reglas.ECTS_HORAS, 2)
+            self.horas_computables = round(float(self.ects) * f, 2)
         else:
             self.horas_computables = 0.0
         if self.tipo_entidad == "Universidad" and self.ects and self.ects > 0:
-            self.horas_computables = round(float(self.ects) * reglas.ECTS_HORAS, 2)
+            self.horas_computables = round(float(self.ects) * f, 2)
 
     def to_dict(self):
         return asdict(self)
@@ -930,19 +932,22 @@ def _limpiar_titulo(s: str) -> str:
 # ----------------------------------------------------------------------------
 # Materias
 # ----------------------------------------------------------------------------
-def detectar_materias(titulo: str, tn: str, claves_plaza: str = ""):
+def detectar_materias(titulo: str, tn: str, claves_plaza: str = "", materias=None, debiles_solo_titulo=None):
+    """materias: {nombre: {2: [fuertes], 1: [débiles]}} del baremo (por defecto, las 16 de reglas.MATERIAS)."""
     tn_c = quitar_boilerplate(tn)
     tit = quitar_boilerplate(normalizar(titulo))
     res = []
     extra = [normalizar(k).strip() for k in re.split(r"[,;\n]", claves_plaza or "") if k.strip()]
-    tabla = dict(reglas.MATERIAS)
+    tabla = dict(materias if materias is not None else reglas.MATERIAS)
+    if debiles_solo_titulo is None:
+        debiles_solo_titulo = reglas.DEBILES_SOLO_TITULO
     if extra:
         tabla = dict(tabla)
         tabla["Funciones de la plaza (claves propias)"] = {2: extra, 1: []}
     for materia, pesos in tabla.items():
         puntos, claves = 0, []
         for peso, lista in pesos.items():
-            solo_titulo = peso == 1 and materia in reglas.DEBILES_SOLO_TITULO
+            solo_titulo = peso == 1 and materia in debiles_solo_titulo
             for kw in lista:
                 en_tit = contiene(tit, kw)
                 en_txt = en_tit or (not solo_titulo and contiene(tn_c, kw))
@@ -979,17 +984,24 @@ def analizar_texto(texto: str, archivo: str, cfg: Config, ocr: bool = False,
             c.alertas = [a for a in c.alertas if not a.startswith(("Varias cifras de horas", AVISO_SUMA, AVISO_MINUTOS))]
             creditos = None if (c.horas or c.ects) else creditos
         c.editado = True
-    c.recalcular_horas()
-    if c.ects and c.horas and abs(c.ects * reglas.ECTS_HORAS - c.horas) > 0.5:
-        c.alertas.append(f"{AVISO_DISCREPANCIA} {_fmt(c.ects)} ECTS = {_fmt(c.ects * reglas.ECTS_HORAS)} h frente a {_fmt(c.horas)} h indicadas")
+    f_ects = ects_horas(cfg)
+    c.recalcular_horas(f_ects)
+    if c.ects and c.horas and abs(c.ects * f_ects - c.horas) > 0.5:
+        c.alertas.append(f"{AVISO_DISCREPANCIA} {_fmt(c.ects)} ECTS = {_fmt(c.ects * f_ects)} h frente a {_fmt(c.horas)} h indicadas")
     tn_m = tn
     for parte in normalizar(aspirante).replace(",", " ").split():
         if len(parte) > 2:  # evita que apellidos como Alemán o Francés cuenten como idioma
             tn_m = re.sub(r"(?<![a-z0-9])" + re.escape(parte) + r"(?![a-z0-9])", " ", tn_m)
-    materias, claves = detectar_materias(c.denominacion, tn_m, cfg.claves_plaza)
+    materias, claves = detectar_materias(c.denominacion, tn_m, cfg.claves_plaza, getattr(cfg, "materias", None),
+                                         getattr(cfg, "debiles_solo_titulo", None))
     c.materias, c.claves = materias, claves
     clasificar(c, cfg, tn, nivel, motivo_ent, creditos, aspirante)
     return c
+
+
+def ects_horas(cfg) -> float:
+    """Horas de un crédito ECTS: las del baremo si la configuración de análisis las trae; si no, 25."""
+    return float(getattr(cfg, "ects_horas", None) or reglas.ECTS_HORAS)
 
 
 def clasificar(c: Curso, cfg: Config, tn: str, nivel: str, motivo_ent: str, creditos=None, aspirante=""):
@@ -1025,7 +1037,7 @@ def clasificar(c: Curso, cfg: Config, tn: str, nivel: str, motivo_ent: str, cred
         no.append(f"Duración inferior al mínimo exigido ({_fmt(cfg.horas_minimas)} h)")
     else:
         if c.horas is None and c.ects:
-            ok.append(f"{_fmt(c.ects)} ECTS x 25 = {_fmt(c.horas_computables)} h")
+            ok.append(f"{_fmt(c.ects)} ECTS x {_fmt(ects_horas(cfg))} = {_fmt(c.horas_computables)} h")
         else:
             ok.append(f"{_fmt(c.horas_computables)} h")
         if c.horas_computables > 600:

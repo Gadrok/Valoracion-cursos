@@ -30,6 +30,8 @@ from . import __version__, motor
 lazy from . import excel  # openpyxl (≈110 ms) sólo se carga al exportar el primer Excel
 lazy from . import proyecto, valorar
 lazy from .baremo import modelo as bm, plantillas
+lazy from .bases import documento as doc_bases
+lazy from . import gui_baremo
 from .motor import VALORABLE, NO_VALORABLE, DUDOSO, ESTADOS, Aspirante, Config, Curso
 
 APP_NOMBRE = "Valoración de Cursos"
@@ -48,6 +50,9 @@ C_N, C_DEC, C_PROP, C_DEN, C_ENT, C_H, C_ECTS, C_HC, C_PTS, C_MAT, C_MOT, C_ARCH
 EDITABLES = {C_DEN, C_ENT, C_H, C_ECTS, C_DEC}
 ORDEN_ESTADO = {VALORABLE: 0, DUDOSO: 1, NO_VALORABLE: 2}
 CLAVE_ORDEN = Qt.UserRole + 1  # valor con el que se ordena cada celda (números como números)
+# Cada proceso empieza cargando la resolución con sus bases. Las pruebas de la lectura de cursos lo
+# desactivan para centrarse en lo suyo (la carga de bases tiene sus propias pruebas).
+EXIGIR_BASES = True
 
 # Estilo común con el Anonimizador: fondo claro cálido, tarjetas blancas redondeadas, botón principal oscuro
 ESTILO = """
@@ -63,6 +68,9 @@ QLabel { background: transparent; }
 QLabel#seccion { color: #6e6e73; font-size: 11px; font-weight: 600; letter-spacing: 0.6px; }
 QLabel#resumenParam, QLabel#tenue { color: #6e6e73; }
 QLabel#aviso { color: #8a5a00; background: #fff7e6; border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+QPushButton#estadoBaremo { border: none; border-radius: 8px; padding: 3px 10px; font-weight: 600; }
+QPushButton#estadoBaremo[confirmado="false"] { color: #8A6100; background: #FFF1C7; }
+QPushButton#estadoBaremo[confirmado="true"] { color: #1E6B34; background: #DFF2E1; }
 QLabel#totales { font-size: 14px; padding: 6px 10px; background: #ffffff; border: 1px solid #e5e5e0; border-radius: 10px; }
 QLineEdit, QPlainTextEdit, QDoubleSpinBox, QComboBox {
     background: #ffffff; color: #1d1d1f; border: 1px solid #dcdcd7; border-radius: 8px; padding: 4px 8px;
@@ -355,6 +363,7 @@ class Ventana(QMainWindow):
         self.ruta_proyecto = ""
         self._baremo = None          # baremo del proceso (se crea al necesitarlo, para no retrasar el arranque)
         self._extra_proyecto = {}    # datos del archivo que se conservan tal cual (conversión desde la 2.1.0)
+        self._bases = None           # resolución con las bases del proceso (bases.documento.DocumentoBases)
         self._bloqueo = False
         self.trabajador = None
         self._cerrar_tras_lectura = False
@@ -384,6 +393,9 @@ class Ventana(QMainWindow):
                 ("Nuevo proyecto", self.nuevo_proyecto, QKeySequence.New, None),
                 ("Abrir proyecto…", self.abrir_proyecto, QKeySequence.Open, None),
                 ("Guardar proyecto", self.guardar_proyecto, QKeySequence.Save, None),
+                (None, None, None, None),
+                ("Baremo…", lambda: self.abrir_baremo(), "Ctrl+B",
+                 "Bases del proceso, apartados, máximos, criterios y confirmación del baremo"),
                 (None, None, None, None),
                 ("Exportar todo (Excel)", self.exportar_todo, "Ctrl+Shift+E",
                  "Un Excel por cada aspirante y el resumen final, de una vez"),
@@ -426,6 +438,20 @@ class Ventana(QMainWindow):
         lc.setSpacing(8)
         raiz.addWidget(self.contenido, 1)
 
+        # Paso previo de cada proceso: la resolución con las bases
+        self.paso_bases = _tarjeta()
+        lpb = QHBoxLayout(self.paso_bases)
+        lpb.setContentsMargins(12, 8, 12, 8)
+        lb = QLabel("Primer paso: carga la resolución con las bases del proceso. De ahí salen los apartados, "
+                    "los máximos y las citas del baremo.")
+        lb.setTextFormat(Qt.PlainText)
+        lb.setWordWrap(True)
+        lpb.addWidget(lb, 1)
+        b = QPushButton("Cargar las bases…"); b.setObjectName("primario")
+        b.clicked.connect(lambda: self.abrir_baremo(cargar_bases=True))
+        lpb.addWidget(b)
+        lc.addWidget(self.paso_bases)
+
         # Parámetros (plegables: se tocan una vez por proceso selectivo)
         tp = _tarjeta()
         ltp = QVBoxLayout(tp)
@@ -440,6 +466,12 @@ class Ventana(QMainWindow):
         self.lb_resumen_param.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self.lb_resumen_param.setObjectName("resumenParam")
         cab.addWidget(self.lb_resumen_param, 1)
+        self.b_estado_baremo = QPushButton()
+        self.b_estado_baremo.setObjectName("estadoBaremo")
+        self.b_estado_baremo.setCursor(Qt.PointingHandCursor)
+        self.b_estado_baremo.setToolTip("Abrir la pantalla del baremo (Ctrl+B)")
+        self.b_estado_baremo.clicked.connect(lambda: self.abrir_baremo())
+        cab.addWidget(self.b_estado_baremo)
         ltp.addLayout(cab)
         self.panel_param = QWidget()
         g = QGridLayout(self.panel_param)
@@ -636,6 +668,7 @@ class Ventana(QMainWindow):
         self.statusBar().showMessage("Crea un aspirante y arrastra sus certificados.")
         self._mostrar_parametros(self.settings.value("parametros_visibles", "false") == "true")
         self._activar_panel(False)
+        self._pintar_estado_baremo()
 
     def _boton_menu(self, texto, opciones):
         b = QToolButton()
@@ -746,8 +779,9 @@ class Ventana(QMainWindow):
             self._guardar_cfg()
             if self.aspirantes and preguntar(self, "¿Reaplicar los criterios a todos los aspirantes ya cargados?",
                                              "Se conservan las decisiones que hayas corregido a mano."):
+                cfg = self._cfg_analisis()
                 for a in self.aspirantes:
-                    a.cursos = [motor.reanalizar(c, self.cfg, a.nombre.strip()) for c in a.cursos]
+                    a.cursos = [motor.reanalizar(c, cfg, a.nombre.strip()) for c in a.cursos]
                     motor.marcar_duplicados(a.cursos)
                 self._pintar_tabla()
                 self._pintar_lista()
@@ -769,6 +803,10 @@ class Ventana(QMainWindow):
 
     # ---------------- aspirantes
     def nuevo_aspirante(self):
+        if self._faltan_bases():
+            informar(self, "Antes de añadir aspirantes, carga la resolución con las bases del proceso.",
+                     "Es el primer paso de cada proceso: de ella salen los apartados y los máximos del baremo.")
+            return
         a = Aspirante(nombre="")
         self.aspirantes.append(a)
         self._pintar_lista()
@@ -947,7 +985,7 @@ class Ventana(QMainWindow):
         self._param_cambiado()
         if motor.nombre_generico(self.actual.nombre):
             self.statusBar().showMessage("Consejo: escribe el nombre del aspirante; se comprobará en cada certificado.", 8000)
-        cfg = Config(**asdict(self.cfg))
+        cfg = self._cfg_analisis()
         asp = self.actual
         self._modo_lectura(True)
         self.lb_prog.setText(f"Leyendo {len(archivos)} archivo(s)…")
@@ -1042,7 +1080,8 @@ class Ventana(QMainWindow):
             return
         self._param_cambiado()
         sel = [c.id for c in self._cursos_sel()]
-        self.actual.cursos = [motor.reanalizar(c, self.cfg, self.actual.nombre.strip()) for c in self.actual.cursos]
+        cfg = self._cfg_analisis()
+        self.actual.cursos = [motor.reanalizar(c, cfg, self.actual.nombre.strip()) for c in self.actual.cursos]
         motor.marcar_duplicados(self.actual.cursos)
         self._pintar_tabla(seleccion=sel)
         self._pintar_lista(mantener=True)
@@ -1242,11 +1281,12 @@ class Ventana(QMainWindow):
                 c.decision, c.decision_manual = t, True
         if datos:
             c.editado = True
-            c.recalcular_horas()
+            cfg = self._cfg_analisis()
+            c.recalcular_horas(motor.ects_horas(cfg))
             if not c.manual:
                 # La propuesta se recalcula con los datos corregidos; la decisión sólo si no se fijó a mano
                 i = _indice(self.actual.cursos, c)
-                c = motor.reanalizar(c, self.cfg, self.actual.nombre.strip())
+                c = motor.reanalizar(c, cfg, self.actual.nombre.strip())
                 self.actual.cursos[i] = c
                 self._por_id[c.id] = c  # la fila apunta ya al curso nuevo (el repintado llega después)
                 motor.marcar_duplicados(self.actual.cursos)
@@ -1359,6 +1399,19 @@ class Ventana(QMainWindow):
             avisar(self, "No se ha podido guardar el Excel.", str(e))
         return False
 
+    def _cfg_excel(self):
+        """Configuración para el Excel. Con el baremo sin confirmar se pregunta y el Excel sale marcado
+        como borrador (no hay exportación definitiva hasta confirmar el baremo)."""
+        if self.baremo.confirmado:
+            return self.cfg
+        if not preguntar(self, "El baremo está sin confirmar.",
+                         "El Excel saldrá marcado como borrador. Para una exportación definitiva, confirma antes el "
+                         "baremo en su pantalla (Ctrl+B). ¿Exportar el borrador?"):
+            return None
+        cfg = Config(**asdict(self.cfg))
+        cfg.convocatoria = "BORRADOR (baremo sin confirmar). " + (cfg.convocatoria or "")
+        return cfg
+
     def exportar_aspirante(self):
         if not self.actual:
             return
@@ -1370,11 +1423,14 @@ class Ventana(QMainWindow):
         if t["dudosos"] and not preguntar(self, f"Quedan {t['dudosos']} curso(s) DUDOSOS sin resolver (no computan).",
                                           "¿Exportar igualmente?"):
             return
+        cfg_x = self._cfg_excel()
+        if cfg_x is None:
+            return
         base = self._carpeta()
         if not base:
             return
         ruta = self._ruta_excel_aspirante(self.actual, base)
-        if not self._exportar(lambda: excel.exportar_aspirante(self.actual, self.cfg, ruta)):
+        if not self._exportar(lambda: excel.exportar_aspirante(self.actual, cfg_x, ruta)):
             return
         self._autoguardar()
         self._ofrecer_abrir(ruta, f"Excel de «{self.actual.nombre.strip()}» guardado.\nPuntuación: {fmt(t['final'], 4)}")
@@ -1388,11 +1444,14 @@ class Ventana(QMainWindow):
         if dud and not preguntar(self, f"Hay {dud} curso(s) DUDOSOS sin resolver en total (no computan).",
                                  "¿Exportar igualmente?"):
             return
+        cfg_x = self._cfg_excel()
+        if cfg_x is None:
+            return
         base = self._carpeta()
         if not base:
             return
         ruta = os.path.join(base, "Resumen valoración cursos.xlsx")
-        if not self._exportar(lambda: excel.exportar_resumen(self.aspirantes, self.cfg, ruta)):
+        if not self._exportar(lambda: excel.exportar_resumen(self.aspirantes, cfg_x, ruta)):
             return
         self._autoguardar()
         self._ofrecer_abrir(ruta, f"Resumen final guardado ({len(self.aspirantes)} aspirantes).")
@@ -1407,6 +1466,9 @@ class Ventana(QMainWindow):
         if dud and not preguntar(self, f"Hay {dud} curso(s) DUDOSOS sin resolver en total (no computan).",
                                  "¿Exportar igualmente?"):
             return
+        cfg_x = self._cfg_excel()
+        if cfg_x is None:
+            return
         base = self._carpeta()
         if not base:
             return
@@ -1414,11 +1476,11 @@ class Ventana(QMainWindow):
         for a in self.aspirantes:
             if a.cursos:
                 ruta = self._ruta_excel_aspirante(a, base)
-                if not self._exportar(lambda a=a, ruta=ruta: excel.exportar_aspirante(a, self.cfg, ruta)):
+                if not self._exportar(lambda a=a, ruta=ruta: excel.exportar_aspirante(a, cfg_x, ruta)):
                     return
                 hechos += 1
         ruta = os.path.join(base, "Resumen valoración cursos.xlsx")
-        if not self._exportar(lambda: excel.exportar_resumen(self.aspirantes, self.cfg, ruta)):
+        if not self._exportar(lambda: excel.exportar_resumen(self.aspirantes, cfg_x, ruta)):
             return
         self._autoguardar()
         self._ofrecer_abrir(ruta, f"Exportados {hechos} Excel de aspirantes (carpeta «Aspirantes») y el resumen final.")
@@ -1440,8 +1502,106 @@ class Ventana(QMainWindow):
         """Baremo del proceso, con los parámetros de formación de la ventana ya aplicados."""
         if self._baremo is None:
             self._baremo = plantillas.solo_formacion()
-        plantillas.sincronizar_formacion(self._baremo, self.cfg)
-        return self._baremo
+        b = self._baremo
+        if b.estado == bm.CONFIRMADO:
+            # Confirmado: la ventana no cambia cifras; solo las palabras clave de la plaza (no puntúan)
+            r = valorar.regla_formacion(b)
+            if r is not None:
+                r.condiciones["claves_plaza"] = self.cfg.claves_plaza or ""
+                r.condiciones["claves_excluir"] = self.cfg.claves_excluir or ""
+        else:
+            plantillas.sincronizar_formacion(b, self.cfg)
+        return b
+
+    def _cfg_analisis(self):
+        """Configuración con la que se leen los cursos: la de la ventana más materias y ECTS del baremo."""
+        return valorar.config_analisis(self.cfg, self.baremo)
+
+    def _faltan_bases(self) -> bool:
+        """Proceso nuevo sin la resolución con las bases (los convertidos desde la 2.1.0 no la tienen)."""
+        return EXIGIR_BASES and self._bases is None and "convertido_desde" not in self._extra_proyecto
+
+    def _pintar_estado_baremo(self):
+        self.paso_bases.setVisible(self._faltan_bases())
+        if self._baremo is None:  # al abrir la ventana: baremo nuevo de formación (se crea al necesitarlo)
+            self._poner_estado_baremo("Baremo sin confirmar", False)
+            for w in (self.s_valor, self.s_tope, self.s_min):
+                w.setEnabled(True)
+                w.setToolTip("")
+            return
+        b = self.baremo
+        self._poner_estado_baremo(bm.texto_estado(b), b.confirmado)
+        # Con el baremo confirmado (o con varios apartados) las cifras de formación se cambian en el baremo
+        r = valorar.regla_formacion(b)
+        fijo = b.estado == bm.CONFIRMADO or r is None or len(list(b.recorrer())) > 1
+        tip = ("Fijado por el baremo. Se cambia en la pantalla del baremo (Ctrl+B)." if r is not None
+               else "Este baremo no tiene apartado de formación.")
+        for w in (self.s_valor, self.s_tope, self.s_min):
+            w.setEnabled(not fijo)
+            w.setToolTip(tip if fijo else "")
+
+    def _poner_estado_baremo(self, texto, confirmado):
+        self.b_estado_baremo.setText(texto)
+        self.b_estado_baremo.setProperty("confirmado", "true" if confirmado else "false")
+        self.b_estado_baremo.style().unpolish(self.b_estado_baremo)
+        self.b_estado_baremo.style().polish(self.b_estado_baremo)
+
+    def _aplicar_baremo_a_ventana(self):
+        """Lleva a los parámetros de la ventana las cifras de formación del baremo (valor, máximo, mínimo)."""
+        b = self._baremo
+        r = valorar.regla_formacion(b)
+        if r is not None:
+            ap = next(a for x in b.apartados for a in x.recorrer() if r in a.reglas)
+            self.cfg.valor_hora = float(r.valor or 0)
+            tope = ap.tope if ap.tope is not None else (b.total if len(list(b.recorrer())) == 1 else None)
+            self.cfg.tope = float(tope or 0)
+            self.cfg.horas_minimas = float(bm.dec(r.condiciones.get("horas_minimas")) or 0)
+            self.cfg.claves_plaza = r.condiciones.get("claves_plaza", self.cfg.claves_plaza) or ""
+            self.cfg.claves_excluir = r.condiciones.get("claves_excluir", self.cfg.claves_excluir) or ""
+        if b.proceso and not self.cfg.convocatoria:
+            self.cfg.convocatoria = b.proceso
+        self._bloq_params(True)
+        self.e_conv.setText(self.cfg.convocatoria); self.s_valor.setValue(self.cfg.valor_hora)
+        self.s_tope.setValue(self.cfg.tope); self.s_min.setValue(self.cfg.horas_minimas)
+        self._bloq_params(False)
+        self._guardar_cfg()
+        self._pintar_resumen_param()
+        self._pintar_estado_baremo()
+
+    def abrir_baremo(self, cargar_bases=False):
+        """Pantalla del baremo. Al aceptar, el baremo revisado sustituye al de la ventana."""
+        d = gui_baremo.DialogoBaremo(self.baremo, self._bases, self.aspirantes,
+                                     exigir_bases=EXIGIR_BASES and "convertido_desde" not in self._extra_proyecto,
+                                     parent=self)
+        if cargar_bases:
+            from PySide6.QtCore import QTimer as _T
+            _T.singleShot(0, lambda: d.cargar_bases())
+        if d.exec() != QDialog.Accepted:
+            # Las bases cargadas se conservan aunque se cancele la revisión del baremo
+            if d.bases is not None and d.bases is not self._bases:
+                self._bases = d.bases
+                self._pintar_estado_baremo()
+                self._programar_guardado()
+            return False
+        self.aplicar_baremo(d.b, d.bases)
+        if d.cambios:
+            self.statusBar().showMessage(f"Baremo cambiado: cambia la puntuación de {len(d.cambios)} aspirante(s).", 8000)
+        return True
+
+    def aplicar_baremo(self, baremo, bases=None):
+        anterior = self._baremo.to_dict() if self._baremo is not None else None
+        self._baremo = baremo
+        if bases is not None:
+            self._bases = bases
+        self._aplicar_baremo_a_ventana()
+        self._refrescar_puntos()
+        self._pintar_lista(mantener=True)
+        self._programar_guardado()
+        cambia_lectura = anterior is None or any(anterior.get(k) != baremo.to_dict().get(k)
+                                                 for k in ("materias", "equivalencias"))
+        if cambia_lectura and any(a.cursos for a in self.aspirantes):
+            self.statusBar().showMessage("El baremo ha cambiado: pulsa «Reaplicar criterios» para actualizar las "
+                                         "propuestas de los cursos ya leídos.", 8000)
 
     def _totales(self, cursos):
         return valorar.totales_formacion(cursos, self.baremo)
@@ -1451,12 +1611,16 @@ class Ventana(QMainWindow):
 
     # ---------------- proyecto
     def _datos_proyecto(self):
-        return proyecto.datos(APP_VERSION, asdict(self.cfg), self.baremo, self.aspirantes, self._extra_proyecto)
+        extra = dict(self._extra_proyecto)
+        if self._bases is not None:
+            extra["bases"] = self._bases.to_dict()
+        return proyecto.datos(APP_VERSION, asdict(self.cfg), self.baremo, self.aspirantes, extra)
 
     def _cargar_datos(self, d):
         d = proyecto.normalizar(d)  # formato 1 (2.1.0) a 2; un formato posterior lanza ProyectoPosterior
         self._baremo = bm.Baremo.from_dict(d["baremo"])
         self._extra_proyecto = {k: d[k] for k in ("convertido_desde",) if k in d}
+        self._bases = doc_bases.DocumentoBases.from_dict(d["bases"]) if d.get("bases") else None
         for k, v in d.get("config", {}).items():
             if hasattr(self.cfg, k):
                 setattr(self.cfg, k, v)
@@ -1469,6 +1633,7 @@ class Ventana(QMainWindow):
         self._bloq_params(False)
         self._pintar_carpeta()
         self._pintar_resumen_param()
+        self._pintar_estado_baremo()
         self._pintar_lista()
         if self.aspirantes:
             self.lista.setCurrentRow(0)
@@ -1580,7 +1745,8 @@ class Ventana(QMainWindow):
         if not self._confirmar_descartar():
             return
         self.aspirantes, self.actual, self.ruta_proyecto = [], None, ""
-        self._baremo, self._extra_proyecto = None, {}
+        self._baremo, self._extra_proyecto, self._bases = None, {}, None
+        self._pintar_estado_baremo()
         self._poner_titulo()
         self._pintar_lista()
         self._sel_aspirante(-1)

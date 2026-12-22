@@ -5,6 +5,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtGui import QDesktopServices
 QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.Yes)
 from valoracion import gui, motor
+gui.EXIGIR_BASES = False  # estas pruebas son de la lectura de cursos; las bases se prueban en test_bases.py
 perfil = tempfile.TemporaryDirectory()
 gui.ruta_datos = lambda: perfil.name
 gui.preguntar = lambda *a, **k: True

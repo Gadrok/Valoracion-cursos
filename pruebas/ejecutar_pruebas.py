@@ -14,6 +14,7 @@
 6) Versión única (test_version.py).
 7) Motor de baremo (test_baremo.py): pruebas de aceptación B y C (cálculo) y formas de puntuar.
 8) Compatibilidad con la 2.1.0 (test_compatibilidad.py): prueba de aceptación A.
+9) Baremo desde las bases (test_bases.py): prueba de aceptación F con unas bases ficticias.
 
 Uso (desde la carpeta del proyecto):  .venv/bin/python pruebas/ejecutar_pruebas.py
 Necesita las dependencias de la app y las del grupo «pruebas»; para los escaneados fuera de
@@ -130,7 +131,7 @@ for caso in cambios["casos"]:
 
 print()
 for prueba in ("test_completo.py", "test_novedades.py", "test_extractos.py", "test_ocr_plataformas.py",
-               "test_version.py", "test_baremo.py", "test_compatibilidad.py"):
+               "test_version.py", "test_baremo.py", "test_compatibilidad.py", "test_bases.py"):
     r = subprocess.run([sys.executable, os.path.join(AQUI, prueba)], cwd=RAIZ, capture_output=True, text=True)
     salida = r.stdout + r.stderr
     ok = r.returncode == 0 and "FALLO" not in salida and "False" not in salida.split("\n")[-50:].__str__()
